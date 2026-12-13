@@ -66,7 +66,7 @@ export function Form({ action, children, label, className = 'mah-form' }) {
       setState({ error: error.message })
     }
   }
-  return <form className={className} onSubmit={submit}>
+  return <form method="post" className={className} onSubmit={submit}>
     <fieldset disabled={state.pending}>{children}<button className="mah-button">{state.pending ? 'Working…' : label}</button></fieldset>
     {state.error && <p role="alert">{state.error}</p>}
     {state.message && <p role="status">{state.message}</p>}
@@ -363,6 +363,7 @@ function Entrance({ welcome, admin = false }) {
   const [params] = useSearchParams()
   const producer = !admin && params.get('as') === 'producer'
   const [register, setRegister] = useState(false)
+  const [confirmation, setConfirmation] = useState('')
   const [visible, setVisible] = useState(false)
   if (auth.user && admin && auth.role !== 'admin') return <main className="entrance admin-login">
     <div className="landscape"><div className="brand">Mahalli <span lang="ar">محلي</span></div></div>
@@ -398,6 +399,13 @@ function Entrance({ welcome, admin = false }) {
         <Link className="choice" to="/signin"><ShoppingBag/><span><strong>Customer</strong>Explore products and save favourites</span><ArrowRight/></Link>
         <Link className="choice" to="/signin?as=producer"><Store/><span><strong>Producer</strong>List products or apply to sell</span><ArrowRight/></Link>
         <Link className="guest" to="/home">Continue as a guest <ArrowRight size={17}/></Link>
+      </> : confirmation ? <>
+        <small>Customer account</small>
+        <h1 tabIndex={-1} ref={node=>{node?.focus()}}>Check your email</h1>
+        <p>Open the confirmation link sent to <strong style={{overflowWrap:'anywhere'}}>{confirmation}</strong> to verify your account.</p>
+        <p>If you don’t see it, check your spam folder. If you already have an account, sign in instead.</p>
+        <button className="mah-button" onClick={()=>{setConfirmation(''); setRegister(false)}}>Go to sign in <ArrowRight size={17}/></button>
+        <button className="toggle" onClick={()=>setConfirmation('')}>Use a different email</button>
       </> : <>
         {admin ? <>
           <Link className="back" to="/welcome"><ArrowLeft size={17}/> Back to Mahalli</Link>
@@ -413,7 +421,9 @@ function Entrance({ welcome, admin = false }) {
         <Form className="login" key={String(register)} label={register ? 'Create account' : 'Sign in'} action={async fields => {
       if (register) {
         const result = await auth.signUp(fields.get('email'), fields.get('password'), fields.get('name'))
-        return result.session ? 'Account created.' : 'Check your email to confirm your account.'
+        setVisible(false)
+        if (!result.session) setConfirmation(fields.get('email'))
+        return ''
       }
       await auth.signIn(fields.get('email'), fields.get('password'))
       return 'Signed in.'
@@ -456,7 +466,7 @@ function DeleteAccount({ auth }) {
       <h2 id="close-title">Delete your account?</h2>
       <p>You will permanently lose access to {auth.user.email} on Mahalli. This cannot be undone.</p>
       <p>{auth.role==='producer' ? 'You may lose your business profile and listings.' : 'You will lose access to your passport and wishes.'} Previously published stories may remain visible.</p>
-      <form onSubmit={remove}>
+      <form method="post" onSubmit={remove}>
         <label>Current password<input name="password" type="password" autoComplete="current-password" required disabled={pending}/></label>
         {error && <p role="alert">{error}</p>}
         <div><button type="button" disabled={pending} onClick={()=>dialog.current.close()}>Cancel</button>

@@ -12,7 +12,15 @@ const csv = value => value.split(',').map(item => item.trim()).filter(Boolean)
 export function ApplicationForm() {
   const auth = useAuth()
   const [confirmation, setConfirmation] = useState(false)
-  return <Form className="mah-panel business-form" label={auth.user ? 'Submit application' : 'Create account and continue'} action={async (fields, form) => {
+  return <>
+    {confirmation && !auth.user && <section className="mah-panel" role="status">
+      <h2 tabIndex={-1} ref={node=>{node?.focus()}}>Check your email</h2>
+      <p>Open your confirmation link, then return to this tab to review and submit your business details. Keep this tab open to save your place.</p>
+      <a href="/signin" target="_blank" rel="noopener noreferrer">Sign in after verification</a>
+      <button className="toggle" onClick={()=>setConfirmation(false)}>Use a different email</button>
+    </section>}
+    <div hidden={confirmation && !auth.user}>
+    <Form className="mah-panel business-form" label={auth.user ? 'Submit application' : 'Create account and continue'} action={async (fields, form) => {
     const { email, password, ...body } = Object.fromEntries(fields)
     if (!auth.user) {
       const result = await auth.signUp(email, password, body.contact_name)
@@ -43,9 +51,9 @@ export function ApplicationForm() {
       <label>Email<input type="email" name="email" autoComplete="email" required /></label>
       <label>Password<input type="password" name="password" required minLength={8} autoComplete="new-password" placeholder="At least 8 characters" /></label>
       <p className="wide">Create your account, then review and submit this form.</p>
-      {confirmation && <p className="wide" role="status">Check your email to confirm your account. Return to this tab to submit your application.</p>}
     </> : <p className="wide">Review your details before submitting as {auth.user.email}.</p>}
-  </Form>
+    </Form></div>
+  </>
 }
 
 export function Producer() {

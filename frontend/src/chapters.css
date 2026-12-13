@@ -236,7 +236,7 @@
   border-color:#ffffff26;
 }
 #root:has(.journey.evening) .sticky-header :is(a,.brand span) { color:#fff6df }
-#root:has(.journey.evening) nav a:last-child { background:#ffebc6; color:#431c2c }
+#root:has(.journey.evening) .sticky-header nav a:last-child { background:#ffebc6; color:#431c2c }
 #root:has(.journey.evening) nav a:is(:hover,.active) { border-color:#ffcda4 }
 #content:has(.mah-page:not(.chapter-admin,.chapter-producer,.chapter-producers)) {
   background:
