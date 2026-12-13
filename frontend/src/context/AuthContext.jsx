@@ -5,7 +5,7 @@ import {
   useState
 } from 'react'
 
-import { supabase } from '../services/supabase'
+import { supabase, requestAuthEmail } from '../services/supabase'
 import { api } from '../services/api'
 
 const AuthContext = createContext(null)
@@ -89,18 +89,13 @@ export function AuthProvider({ children }) {
 
   async function signUp(email, password) {
     if (!supabase) throw new Error('Configure Supabase to create accounts.')
-    const { data, error } =
-      await supabase.auth.signUp({
+    return requestAuthEmail(() => supabase.auth.signUp({
         email,
         password,
         options: {
           emailRedirectTo: window.location.origin + '/'
         }
-      })
-
-    if (error) throw error
-
-    return data
+      }))
   }
 
   async function signOut(localOnly = false) {

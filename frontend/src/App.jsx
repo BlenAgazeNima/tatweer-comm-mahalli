@@ -7,6 +7,8 @@ import { BrowserRouter, Navigate, useLocation, Link, NavLink, Route, Routes, use
 import { ArrowRight, Bookmark, Search, Store, ShoppingBag, ArrowLeft, MapPin, Eye, EyeOff } from 'lucide-react'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { api, apiRequest } from './services/api'
+import { resetting } from './services/supabase'
+import { Recovery } from './Recovery'
 
 const Passport = lazy(() => import('./Passport').then(module => ({default:module.Passport})))
 function managementPage(name) {
@@ -431,7 +433,9 @@ function Entrance({ welcome, admin = false }) {
       {register && <p>Use your email and a unique password. Mahalli uses Supabase to manage your account. Browsing as a guest is also available.</p>}
       <label>Email<input name="email" type="email" required autoComplete="email" /></label>
       <label>Password<span className="password"><input name="password" type={visible ? 'text' : 'password'} required minLength={register ? 8 : undefined} autoComplete={register ? 'new-password' : 'current-password'} /><button type="button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={()=>setVisible(!visible)}>{visible ? <EyeOff size={19}/> : <Eye size={19}/>}</button></span></label>
-    </Form>{admin ? null : producer ? <Link className="guest" to="/apply">Sign up as a producer <ArrowRight size={17}/></Link> :
+    </Form>
+    {!register && <Link className="guest" to={'/forgot-password'+(admin?'?as=admin':producer?'?as=producer':'')}>Forgot password?</Link>}
+    {admin ? null : producer ? <Link className="guest" to="/apply">Sign up as a producer <ArrowRight size={17}/></Link> :
       <><button className="toggle" type="button" onClick={() => {setVisible(false); setRegister(!register)}}>{register ? 'Use an existing account' : 'Create an account'}</button>
         <Link className="guest" to="/home">Continue as a guest</Link></>}
       </>}
@@ -493,6 +497,7 @@ function Layout() {
   const auth = useAuth()
   const { pathname, search, hash } = useLocation()
   useEffect(() => { window.scrollTo(0,0) }, [pathname])
+  if (pathname === '/forgot-password') return <Recovery/>
   if (pathname === '/apply' && !auth.loading && !auth.profileError) {
     if (auth.role && auth.role !== 'customer') return <Navigate replace to="/" />
     return <main className="shell application">
@@ -547,5 +552,6 @@ function Layout() {
 }
 
 export default function App() {
+  if (resetting) return <BrowserRouter><Recovery reset/></BrowserRouter>
   return <BrowserRouter><AuthProvider><Suspense fallback={<p role="status" className="shell">Loading Mahalli…</p>}><Layout /></Suspense></AuthProvider></BrowserRouter>
 }
