@@ -1,12 +1,13 @@
 node_modules/
 dist/
-.env*
-# Backend
-backend/.venv/
+.venv/
+venv/
 __pycache__/
 *.pyc
-
-# Environment variables
 .env
 .env.*
 !.env.example
+
+/backend/private/
+/frontend/design-originals/
+.vercel/

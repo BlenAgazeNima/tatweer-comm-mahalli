@@ -1,78 +1,37 @@
-from fastapi import APIRouter, HTTPException
 from uuid import UUID
+
+from fastapi import APIRouter, HTTPException
+
 from app.database import supabase
+from app.services.catalogue import PUBLIC_PRODUCT, catalogue_rows, public_products
+from app.services.purchase import valid_purchase_url
 
-router = APIRouter(
-    prefix="/api/products",
-    tags=["Products"]
-)
-
-PRODUCT_FIELDS = """
-    *,
-    producers(
-        id,
-        business_name,
-        business_name_ar,
-        city,
-        emirate,
-        listing_type
-    ),
-    categories(
-        id,
-        name,
-        name_ar,
-        slug
-    )
-"""
+router = APIRouter(prefix="/api/products", tags=["Products"])
 
 
 @router.get("")
 def get_products():
-    response = (
-        supabase.table("products")
-        .select(PRODUCT_FIELDS)
-        .eq("status", "published")
-        .order("name")
-        .execute()
-    )
-
-    return {
-        "total": len(response.data),
-        "products": response.data
-    }
+    products = sorted(catalogue_rows(supabase), key=lambda product: product["name"].casefold())
+    return {"total": len(products), "products": products}
 
 
 @router.get("/{product_id}")
 def get_product(product_id: UUID):
-    response = (
-        supabase.table("products")
-        .select(PRODUCT_FIELDS)
-        .eq("id", str(product_id))
-        .eq("status", "published")
-        .limit(1)
-        .execute()
-    )
+    rows = public_products(supabase.table("products").select(PUBLIC_PRODUCT)).eq(
+        "id", str(product_id)
+    ).limit(1).execute().data
+    if not rows:
+        raise HTTPException(status_code=404, detail="Product not found.")
 
-    if not response.data:
-        raise HTTPException(
-            status_code=404,
-            detail="Product not found"
-        )
-
-    product = response.data[0]
-
+    product = rows[0]
     channels = (
         supabase.table("purchase_channels")
-        .select("*")
+        .select("id,product_id,channel_type,label,url,is_primary")
         .eq("producer_id", product["producer_id"])
         .eq("is_active", True)
+        .or_(f"product_id.is.null,product_id.eq.{product_id}")
+        .order("is_primary", desc=True)
         .execute()
-    )
-
-    product["purchase_channels"] = [
-        channel for channel in channels.data
-        if channel["product_id"] is None
-        or channel["product_id"] == str(product_id)
-    ]
-
+    ).data
+    product["purchase_channels"] = [channel for channel in channels if valid_purchase_url(channel["url"])]
     return product

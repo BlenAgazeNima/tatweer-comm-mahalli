@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from uuid import UUID
 from app.database import supabase
+from app.services.catalogue import PUBLIC_PRODUCT, public_products
 
 router = APIRouter(
     prefix="/api/producers",
@@ -27,6 +28,7 @@ def get_producers():
         supabase.table("producers")
         .select(PUBLIC_FIELDS)
         .eq("status", "approved")
+        .neq("listing_type", "demo")
         .order("business_name")
         .execute()
     )
@@ -44,6 +46,7 @@ def get_producer(producer_id: UUID):
         .select(PUBLIC_FIELDS)
         .eq("id", str(producer_id))
         .eq("status", "approved")
+        .neq("listing_type", "demo")
         .limit(1)
         .execute()
     )
@@ -57,10 +60,8 @@ def get_producer(producer_id: UUID):
     producer = response.data[0]
 
     products = (
-        supabase.table("products")
-        .select("*")
+        public_products(supabase.table("products").select(PUBLIC_PRODUCT))
         .eq("producer_id", str(producer_id))
-        .eq("status", "published")
         .execute()
     )
 
