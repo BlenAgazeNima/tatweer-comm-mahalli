@@ -213,7 +213,7 @@ function ProductDetail({ item, source }) {
         {auth.role === 'customer' && <Form className="mah-form passport-save" label="Save to Digital Passport" action={async () => {
           await api.post('/api/passport', { product_id: item.id })
           return <span className="passport-stamp">Saved to Passport <span lang="ar">تم الحفظ</span></span>
-        }} />}
+        }}><small>Producers see the total number of saves. Your personal notes stay private.</small></Form>}
         {!auth.user && <Link to="/signin"><Bookmark size={16} /> Sign in to save</Link>}
       </div></div>
   </Page>

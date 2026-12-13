@@ -122,10 +122,11 @@ function ApprovedWorkspace({ overview, onChange }) {
     <button key={item} type="button" aria-pressed={tab === item} onClick={() => setTab(item)}>{item}</button>
   )}</div>
     {tab === 'Overview' && <><div className="mah-tabs"><button className="mah-button" onClick={() => setTab('Products')}>+ Add a product</button><button type="button" onClick={onChange}>Refresh overview</button></div><dl className="mah-metrics">{Object.entries(overview.overview).map(([key, value]) => <div key={key}><dt>{key.replaceAll('_', ' ')}</dt><dd>{value}</dd></div>)}</dl>
-      <h2>How people discover your products</h2>
+      <h2>Product interest</h2>
+      <p>Passport saves are current. Views and purchase clicks are historical totals. Mahalli has paused collection of new views and clicks.</p>
       {overview.product_performance.length ? <div className="performance"><table><thead><tr><th>Product</th><th>Views</th><th>Purchase clicks</th><th>Saves</th></tr></thead>
         <tbody>{overview.product_performance.map(item => <tr key={item.id}><th scope="row">{item.name}</th><td>{item.views}</td><td>{item.purchase_clicks}</td><td>{item.saves}</td></tr>)}</tbody>
-      </table></div> : <p>Once you add products, you’ll see which ones people view and save here.</p>}</>}
+      </table></div> : <p>Once you add products, you’ll see which ones people save here.</p>}</>}
     {tab === 'Products' && <Products />}
     {tab === 'Purchase channels' && <Channels />}
     {tab === 'Demand' && <Demand />}
