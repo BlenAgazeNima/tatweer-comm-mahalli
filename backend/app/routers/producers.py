@@ -1,0 +1,69 @@
+from fastapi import APIRouter, HTTPException
+from uuid import UUID
+from app.database import supabase
+
+router = APIRouter(
+    prefix="/api/producers",
+    tags=["Producers"]
+)
+
+PUBLIC_FIELDS = """
+    id,
+    business_name,
+    business_name_ar,
+    description,
+    emirate,
+    city,
+    logo_url,
+    cover_image_url,
+    source_url,
+    listing_type
+"""
+
+
+@router.get("")
+def get_producers():
+    response = (
+        supabase.table("producers")
+        .select(PUBLIC_FIELDS)
+        .eq("status", "approved")
+        .order("business_name")
+        .execute()
+    )
+
+    return {
+        "total": len(response.data),
+        "producers": response.data
+    }
+
+
+@router.get("/{producer_id}")
+def get_producer(producer_id: UUID):
+    response = (
+        supabase.table("producers")
+        .select(PUBLIC_FIELDS)
+        .eq("id", str(producer_id))
+        .eq("status", "approved")
+        .limit(1)
+        .execute()
+    )
+
+    if not response.data:
+        raise HTTPException(
+            status_code=404,
+            detail="Producer not found"
+        )
+
+    producer = response.data[0]
+
+    products = (
+        supabase.table("products")
+        .select("*")
+        .eq("producer_id", str(producer_id))
+        .eq("status", "published")
+        .execute()
+    )
+
+    producer["products"] = products.data
+
+    return producer
