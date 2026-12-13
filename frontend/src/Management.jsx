@@ -40,7 +40,7 @@ export function ApplicationForm() {
     <label>Business name<input name="business_name" required minLength={2} maxLength={150} /></label>
     <label>Business name in Arabic<input name="business_name_ar" dir="rtl" maxLength={150} /></label>
     <label className="wide">Description<textarea name="description" placeholder="What do you make and where did your business begin?" required minLength={10} maxLength={2000} /></label>
-    <label>Emirate<select name="emirate">{emirates.map(item => <option key={item}>{item}</option>)}</select></label>
+    <label>Emirate<select name="emirate" required defaultValue=""><option value="" disabled>Choose an emirate</option>{emirates.map(item => <option key={item}>{item}</option>)}</select></label>
     <label>City<input name="city" required minLength={2} maxLength={100} /></label>
     <h2>Contact details</h2>
     <label>Contact name<input name="contact_name" required minLength={2} maxLength={100} /></label>

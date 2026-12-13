@@ -303,7 +303,7 @@ function Wishes() {
     <label>Product name<input ref={productField} placeholder="e.g. Rosewater dates" name="product_name" defaultValue={params.get('name')?.slice(0, 150)} required minLength={2} maxLength={150} /></label>
     <label>Description<textarea placeholder="What makes it special? Include flavours, colours or size." name="description" maxLength={1000} /></label>
     <label>Category<select name="category_id"><option value="">Optional</option>{categories.data?.categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-    <label>Emirate<select name="emirate">{emirates.map(item => <option key={item}>{item}</option>)}</select></label>
+    <label>Emirate<select name="emirate" required defaultValue=""><option value="" disabled>Choose an emirate</option>{emirates.map(item => <option key={item}>{item}</option>)}</select></label>
     <label>City<input name="city" maxLength={100} /></label>
     <label>Minimum AED<input name="preferred_price_min" type="number" min="0" step=".01" /></label>
     <label>Maximum AED<input name="preferred_price_max" type="number" min="0" step=".01" /></label>
