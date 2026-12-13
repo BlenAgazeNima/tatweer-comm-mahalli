@@ -10,6 +10,11 @@ const publicReads = new Map()
 const publicPath = /^\/api\/(?:categories|products(?:\/[^/?]+)?|producers\/[^/?]+|stories(?:\/[^/?]+)?|search\/standard)(?:\?|$)/
 
 function get(endpoint, refresh = false) {
+  // Keep search terms out of URLs, access logs and the shared catalogue cache.
+  if (endpoint.startsWith('/api/search/standard?')) {
+    const fields = Object.fromEntries(new URLSearchParams(endpoint.split('?')[1]))
+    return apiRequest('/api/search/standard', {method:'POST', body:JSON.stringify(fields)})
+  }
   if (!publicPath.test(endpoint)) return apiRequest(endpoint)
   const cached = publicReads.get(endpoint)
   if (!refresh && cached?.expires > Date.now()) return cached.request
@@ -30,7 +35,7 @@ export async function apiRequest(
   const {
     data: { session },
     error: sessionError
-  } = supabase && (options.method || !publicPath.test(endpoint)) ? await supabase.auth.getSession() : { data: { session: null } }
+  } = supabase && !endpoint.startsWith('/api/search/') && (options.method || !publicPath.test(endpoint)) ? await supabase.auth.getSession() : { data: { session: null } }
 
   if (sessionError) {
     throw new Error(sessionError.message)

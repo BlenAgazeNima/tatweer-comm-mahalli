@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 class SearchRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     query: str = Field(min_length=2, max_length=500)
+    consent: bool = Field(default=False, strict=True)
 
 
 @router.post("/ai")
@@ -31,6 +32,11 @@ def ai_search(request: SearchRequest):
                 "message": "No listed products meet the available search criteria."}
 
     keyword_hits = standard_search(query, catalogue)
+    if not request.consent:
+        return {"query": query, "search_type": "standard", "fallback": False,
+                "products": keyword_hits, "total": len(keyword_hits),
+                "exact_match": False, "suggest_wish": not keyword_hits,
+                "message": "Showing keyword matches."}
     candidates = (keyword_hits + [
         product for product in catalogue if product["id"] not in {hit["id"] for hit in keyword_hits}
     ])[:80]
@@ -61,6 +67,20 @@ def ai_search(request: SearchRequest):
         "fallback": fallback, "message": message, "exact_match": exact,
         "total": len(products), "products": products, "suggest_wish": not exact,
     }
+
+
+class Filters(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    q: str = Field(default="", max_length=500)
+    category: str | None = Field(default=None, max_length=150)
+    emirate: str | None = Field(default=None, max_length=50)
+    min_price: float | None = Field(default=None, ge=0, le=99999999.99)
+    max_price: float | None = Field(default=None, ge=0, le=99999999.99)
+
+
+@router.post("/standard")
+def filtered_products(filters: Filters):
+    return search_products(**filters.model_dump())
 
 
 @router.get("/standard")

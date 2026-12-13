@@ -87,17 +87,14 @@ export function AuthProvider({ children }) {
     return data
   }
 
-  async function signUp(email, password, fullName) {
+  async function signUp(email, password) {
     if (!supabase) throw new Error('Configure Supabase to create accounts.')
     const { data, error } =
       await supabase.auth.signUp({
         email,
         password,
         options: {
-          emailRedirectTo: window.location.origin + '/',
-          data: {
-            full_name: fullName
-          }
+          emailRedirectTo: window.location.origin + '/'
         }
       })
 

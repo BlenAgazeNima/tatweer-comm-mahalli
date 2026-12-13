@@ -161,17 +161,19 @@ function Explore() {
         setAi(null)
         setMode('ai')
         try {
-          const result = await api.post('/api/search/ai', { query: fields.get('query') })
+          const result = await api.post('/api/search/ai', { query: fields.get('query'), consent: fields.has('consent') })
           setAi(result)
           return ''
         } catch (error) {
           setMode('catalogue')
           throw error
         }
-      }}><label>Describe your find<input required minLength={2} maxLength={500} name="query" placeholder="A flavour, colour, place or package…" /></label></Form>
+      }}><label>Describe your find<input required minLength={2} maxLength={500} name="query" placeholder="A flavour, colour, place or package…" /></label>
+        <label className="permission"><input type="checkbox" name="consent"/>Allow Google Gemini to process this description for this search. Leave unchecked for keyword matching.</label>
+      </Form>
     </div>
     {mode === 'ai' ? ai ? <><p>{ai.message}</p><ProductGrid products={ai.products} source="ai_search" />
-      {role === 'customer' && ai.suggest_wish && <p><Link to={`/wishes?name=${encodeURIComponent(ai.query.slice(0, 150))}`}>Make a Wish</Link></p>}</> : <p role="status">Finding matches…</p>
+      {role === 'customer' && ai.suggest_wish && <p><Link to="/wishes">Make a Wish</Link></p>}</> : <p role="status">Finding matches…</p>
       : <Resource resource={catalogue}>{data => <><h2 className="section-title">Local finds <span>{data.products.length}</span></h2><ProductGrid products={data.products} source={filters ? 'search' : 'browse'} /></>}</Resource>}
   </Page>
 }
@@ -186,10 +188,7 @@ function Product() {
 function ProductDetail({ item, source }) {
   const auth = useAuth()
   const seller = sellerFor(item)
-  useEffect(() => {
-    const allowed = ['browse', 'search', 'ai_search', 'qr', 'passport']
-    api.post('/api/analytics/view', { product_id: item.id, source: allowed.includes(source) ? source : 'direct' }).catch(() => {})
-  }, [item.id, source])
+
   return <Page title={item.name} intro={item.producers?.business_name}>
     <Link className="return-link" to={source==='passport'?'/passport':'/explore'}><ArrowLeft size={17}/>{source==='passport'?'Back to Passport':'Back to catalogue'}</Link>
     <div className="mah-detail">
@@ -209,7 +208,7 @@ function ProductDetail({ item, source }) {
         {seller && <a className="mah-button" href={seller.url} target="_blank" rel="noopener noreferrer">View at {seller.maker} ↗</a>}
         {!seller && !item.purchase_channels?.some(channel => safeUrl(channel.url)) && <p>No purchase links are listed.</p>}
         <ul>{item.purchase_channels?.filter(channel => safeUrl(channel.url)).map(channel => <li key={channel.id}>
-          <a href={safeUrl(channel.url)} target="_blank" rel="noopener noreferrer" onClick={() => api.post('/api/analytics/click', { product_id: item.id, channel_id: channel.id }).catch(() => {})}>{channel.label}</a>
+          <a href={safeUrl(channel.url)} target="_blank" rel="noopener noreferrer">{channel.label}</a>
         </li>)}</ul>
         {auth.role === 'customer' && <Form className="mah-form passport-save" label="Save to Digital Passport" action={async () => {
           await api.post('/api/passport', { product_id: item.id })
@@ -300,6 +299,7 @@ function Wishes() {
     resource.reload()
     return <span className="wish-success"><span aria-hidden="true">✦</span>{response.message || 'Wish shared.'}</span>
   }}>
+    <p className="wide">Sharing saves your wish to your account. Its category and emirate can contribute to grouped demand reports for producers.</p>
     <label>Product name<input ref={productField} placeholder="e.g. Rosewater dates" name="product_name" defaultValue={params.get('name')?.slice(0, 150)} required minLength={2} maxLength={150} /></label>
     <label>Description<textarea placeholder="What makes it special? Include flavours, colours or size." name="description" maxLength={1000} /></label>
     <label>Category<select name="category_id"><option value="">Optional</option>{categories.data?.categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
@@ -420,7 +420,7 @@ function Entrance({ welcome, admin = false }) {
         </>}
         <Form className="login" key={String(register)} label={register ? 'Create account' : 'Sign in'} action={async fields => {
       if (register) {
-        const result = await auth.signUp(fields.get('email'), fields.get('password'), fields.get('name'))
+        const result = await auth.signUp(fields.get('email'), fields.get('password'))
         setVisible(false)
         if (!result.session) setConfirmation(fields.get('email'))
         return ''
@@ -428,7 +428,7 @@ function Entrance({ welcome, admin = false }) {
       await auth.signIn(fields.get('email'), fields.get('password'))
       return 'Signed in.'
     }}>
-      {register && <label>Full name<input name="name" required maxLength={100} autoComplete="name" /></label>}
+      {register && <p>Use your email and a unique password. Mahalli uses Supabase to manage your account. Browsing as a guest is also available.</p>}
       <label>Email<input name="email" type="email" required autoComplete="email" /></label>
       <label>Password<span className="password"><input name="password" type={visible ? 'text' : 'password'} required minLength={register ? 8 : undefined} autoComplete={register ? 'new-password' : 'current-password'} /><button type="button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={()=>setVisible(!visible)}>{visible ? <EyeOff size={19}/> : <Eye size={19}/>}</button></span></label>
     </Form>{admin ? null : producer ? <Link className="guest" to="/apply">Sign up as a producer <ArrowRight size={17}/></Link> :

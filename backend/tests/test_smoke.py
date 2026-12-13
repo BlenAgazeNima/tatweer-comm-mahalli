@@ -180,16 +180,24 @@ class MahalliSmokeTest(unittest.TestCase):
         with patch.object(search, "catalogue_rows", return_value=products), patch.object(
             search, "discover_products", return_value=model_output
         ):
-            result = self.client.post("/api/search/ai", json={"query": "sample under AED 50"})
+            result = self.client.post("/api/search/ai", json={"query": "sample under AED 50", "consent": True})
         self.assertEqual(result.status_code, 200)
         self.assertEqual([product["id"] for product in result.json()["products"]], ["within"])
+
+    def test_no_tracking_or_external_search_by_default(self):
+        with patch.object(search, "catalogue_rows", return_value=[{"id":"item","name":"Sample","price":30}]), patch.object(search, "discover_products") as external:
+            result = self.client.post("/api/search/ai", json={"query": "Sample"})
+            self.assertEqual(result.json()["total"], 1)
+            external.assert_not_called()
+        for event in ("view", "click"):
+            self.assertEqual(self.client.post("/api/analytics/" + event, json={}).status_code, 404)
 
     def test_gemini_fallback_and_validation(self):
         catalogue = [{"id": "item", "name": "Sample", "price": 30}]
         with patch.object(search, "catalogue_rows", return_value=catalogue), patch.object(
             search, "discover_products", side_effect=RuntimeError("offline")
         ):
-            result = self.client.post("/api/search/ai", json={"query": "Sample"})
+            result = self.client.post("/api/search/ai", json={"query": "Sample", "consent": True})
         self.assertTrue(result.json()["fallback"])
         self.assertEqual(result.json()["total"], 1)
         self.assertEqual(self.client.post("/api/search/ai", json={"query": "  "}).status_code, 422)

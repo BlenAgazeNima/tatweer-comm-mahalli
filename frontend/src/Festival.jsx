@@ -1,3 +1,4 @@
+import photosByUrl from './localPhotos.json'
 import { useState, useEffect, useRef } from 'react'
 import { ArrowLeft, ArrowRight, Pause, Play } from 'lucide-react'
 
@@ -62,7 +63,7 @@ export function Festival() {
       </div>
       {slides.length > 0 && <figure className="festival-album">
         <div className="festival-frame">
-          {slides.map((photo,i)=><img key={photo.url} loading="lazy" src={photo.url} alt={photo.alt} aria-hidden={index!==i}
+          {slides.map((photo,i)=><img key={photo.url} loading="lazy" src={photosByUrl[photo.url]} alt={photo.alt} aria-hidden={index!==i}
             onError={()=>setFailed(list=>[...list,photo.url])}/>)}
 
         </div>

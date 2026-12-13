@@ -23,7 +23,7 @@ export function ApplicationForm() {
     <Form className="mah-panel business-form" label={auth.user ? 'Submit application' : 'Create account and continue'} action={async (fields, form) => {
     const { email, password, ...body } = Object.fromEntries(fields)
     if (!auth.user) {
-      const result = await auth.signUp(email, password, body.contact_name)
+      const result = await auth.signUp(email, password)
       if (!result.session) {
         form.elements.password.value = ''
         setConfirmation(true)
@@ -31,6 +31,7 @@ export function ApplicationForm() {
       return ''
     }
     if (auth.role !== 'customer') throw new Error('Wait for your account to finish loading.')
+    delete body.permission
     const response = await api.post('/api/producer/register', body)
     await auth.refreshProfile()
     return response.message
@@ -50,8 +51,8 @@ export function ApplicationForm() {
       <h2>Account details</h2>
       <label>Email<input type="email" name="email" autoComplete="email" required /></label>
       <label>Password<input type="password" name="password" required minLength={8} autoComplete="new-password" placeholder="At least 8 characters" /></label>
-      <p className="wide">Create your account, then review and submit this form.</p>
-    </> : <p className="wide">Review your details before submitting as {auth.user.email}.</p>}
+      <p className="wide">Only your email and password are used to create your account. Your business details stay in this tab until you submit them.</p>
+    </> : <label className="permission wide"><input type="checkbox" name="permission" required/>I agree to share these details with Mahalli for review and publish my business profile if approved.</label>}
     </Form></div>
   </>
 }

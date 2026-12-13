@@ -8,7 +8,7 @@ from app.routers import auth, memories
 from app.routers import products, categories, producers, search
 from app.routers import passport
 from app.routers import wishes
-from app.routers import analytics
+
 from app.routers import dashboard
 from app.routers import producer_registration
 from app.routers import admin
@@ -46,7 +46,7 @@ app.include_router(search.router)
 app.include_router(auth.router)
 app.include_router(passport.router)
 app.include_router(wishes.router)
-app.include_router(analytics.router)
+
 app.include_router(dashboard.router)
 app.include_router(producer_registration.router)
 app.include_router(admin.router)
