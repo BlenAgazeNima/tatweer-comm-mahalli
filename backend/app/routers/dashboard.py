@@ -121,6 +121,8 @@ def get_dashboard_overview(
     product_performance = []
 
     for product in products:
+        if product["status"] == "archived":
+            continue
 
         product_id = product["id"]
 

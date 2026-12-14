@@ -1,3 +1,4 @@
+from app.services.purchase import valid_purchase_url
 import logging
 
 from uuid import UUID
@@ -81,7 +82,7 @@ def list_applications(
         .execute()
     )
 
-    applications = response.data
+    applications = [dict(row) for row in response.data]
 
     if status:
         applications = [
@@ -91,6 +92,14 @@ def list_applications(
                 application.get("producers") or {}
             ).get("status") == status
         ]
+
+    if applications:
+        owners = {row["producer_id"]: row for row in applications}
+        links = client.table("purchase_channels").select("id,producer_id,label,url").in_(
+            "producer_id", list(owners)).is_("product_id", "null").eq("is_active", True).execute().data
+        for link in links:
+            if valid_purchase_url(link["url"]):
+                owners[link["producer_id"]].setdefault("store_links", []).append(link)
 
     return {
         "total": len(applications),

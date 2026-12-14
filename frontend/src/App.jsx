@@ -95,7 +95,7 @@ export function Page({ title, intro, children }) {
   const {pathname} = useLocation()
   const publicPath = pathname.replace(/^\/(producer|customer)\/stories(?=\/|$)/, '/stories')
   const chapter = publicPath.split('/')[1]
-  const collection = ['/stories','/passport','/wishes'].includes(publicPath.replace(/\/$/, ''))
+  const collection = pathname === '/producer' || ['/stories','/passport','/wishes'].includes(publicPath.replace(/\/$/, ''))
   return <section className={'mah-page shell chapter-'+chapter+(collection ? ' collection-page' : '')}>
     <div className="page-heading">
 
@@ -210,6 +210,7 @@ function ProductDetail({ item, source }) {
         {item.cultural_significance && <aside className="origin"><h2>{t("Behind the craft")}</h2><p>{item.cultural_significance}</p></aside>}
         {item.producers?.id && <Link className="maker-link" to={'/producers/' + item.producers.id}><Store size={20}/>{t("Meet ")}{item.producers.business_name} <ArrowRight size={17}/></Link>}
         {item.product_variants?.filter(variant => variant.is_active !== false).map(variant => <p key={variant.id}>{variant.variant_name} · {money(variant.price, item.currency)}{variant.is_available === false && ' · Unavailable'}</p>)}
+        {item.story_slug && <Link to={"/customer/stories/"+item.story_slug}>{t("Read the product story")}</Link>}
         <h2>{t("Where to buy")}</h2>
         {seller && <a className="mah-button" href={seller.url} target="_blank" rel="noopener noreferrer">{t("View at ")}{seller.maker} ↗</a>}
         {!seller && !item.purchase_channels?.some(channel => safeUrl(channel.url)) && <p>{t("No purchase links are listed.")}</p>}
@@ -232,6 +233,7 @@ function PublicProducer() {
   return <Resource resource={resource}>{producer => <Page title={producer.business_name} intro={producer.description}>
 
     <p className="maker-location"><MapPin size={18}/> {[producer.city, producer.emirate].filter(Boolean).join(' · ')}</p>
+    <div className="mah-tabs">{producer.store_links?.filter(link=>safeUrl(link.url)).map(link=><a className="mah-button" key={link.id} href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a>)}</div>
     {safeUrl(producer.source_url) && <a href={safeUrl(producer.source_url)} target="_blank" rel="noopener noreferrer">{t("Producer website")}</a>}
     <h2 className="section-title">{t("From this maker ")}<span>{producer.products.length}</span></h2><ProductGrid products={producer.products} />
   </Page>}</Resource>
@@ -554,7 +556,7 @@ function Layout() {
       <Route path={base + "/:slug"} element={<Story />} /><Route path="/account" element={<Account />} />
       <Route path="/passport" element={<Page title="Digital Passport" intro="Revisit the makers and places behind your saved finds."><Gate roles={['customer']}><Passport /></Gate></Page>} />
       <Route path="/wishes" element={<Page title="My wishes" intro="Tell local producers what you would like to find."><Gate roles={['customer']}><Wishes /></Gate></Page>} />
-      <Route path="/producer" element={<Page title="Producer dashboard"><Gate roles={['producer']}><Producer /></Gate></Page>} />
+      <Route path="/producer" element={<Page title="Producer dashboard" intro="Manage your store, products and purchase links."><Gate roles={['producer']}><Producer /></Gate></Page>} />
       <Route path="/admin" element={<Page title="Administration"><Gate roles={['admin']}><Admin /></Gate></Page>} />
       <Route path="*" element={<Page title="Page unavailable"><Link to="/">{t("Return home")}</Link></Page>} />
     </Routes></main><footer className="mah-footer"><div className="shell">

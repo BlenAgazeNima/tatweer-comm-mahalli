@@ -146,6 +146,20 @@ def update_channel_status(
     client = get_admin_client()
     business = get_owned_business(user["id"], for_content=True)
 
+    if not request.is_active:
+        active = client.table("purchase_channels").select("id,product_id,url").eq(
+            "producer_id", business["id"]).eq("is_active", True).execute().data
+        target = next((link for link in active if link["id"] == str(channel_id)), None)
+        if target:
+            remaining = {link["product_id"] for link in active
+                         if link["id"] != str(channel_id) and valid_purchase_url(link["url"])}
+            if None not in remaining:
+                live = client.table("products").select("id").eq(
+                    "producer_id", business["id"]).eq("status", "published").execute().data
+                if any(target["product_id"] in (None, row["id"]) and row["id"] not in remaining
+                       for row in live):
+                    raise HTTPException(409, "Add another purchase link or unpublish the product first.")
+
     response = (
         client.table("purchase_channels")
         .update({

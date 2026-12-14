@@ -55,7 +55,7 @@ export function MemoryReview() {
   useLanguage()
   const queue = useResource('/api/memories/pending')
   const [notice, setNotice] = useState('')
-  return <section><h2>{t("Community memories")}</h2>
+  return <section><h2>{t("Memories and product stories")}</h2>
     {notice && <p role="status">{t(notice)}</p>}
     <Resource resource={queue}>{({memories})=>memories.length ? memories.map(item=>
       <article className="mah-panel review-card" key={item.id}>

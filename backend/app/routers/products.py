@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException
 
 from app.database import supabase
+from app.routers.producer_products import story_key
 from app.services.catalogue import PUBLIC_PRODUCT, catalogue_rows, public_products
 from app.services.purchase import valid_purchase_url
 
@@ -34,4 +35,9 @@ def get_product(product_id: UUID):
         .execute()
     ).data
     product["purchase_channels"] = [channel for channel in channels if valid_purchase_url(channel["url"])]
+    stories = supabase.table("cultural_stories").select("slug").eq(
+        "slug", "memory-" + story_key(product_id)).eq("status", "published").limit(1).execute().data
+    if stories:
+        product["story_slug"] = stories[0]["slug"]
+    product["purchase_channels"].sort(key=lambda channel: channel.get("product_id") is None)
     return product

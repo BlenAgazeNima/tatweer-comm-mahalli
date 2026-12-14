@@ -294,3 +294,37 @@ html[dir=rtl] :is(.lucide-arrow-left,.lucide-arrow-right) { transform:scaleX(-1)
  .landscape .brand,.mah-header .brand { font-size:clamp(1.15rem,6vw,1.7rem) }
  .language-switch { font-size:.9rem; padding-inline:.65rem }
 }
+
+/* Keep the two producer chapters on the same grid at every breakpoint. */
+:is(.chapter-producer,.chapter-stories).collection-page .page-heading {
+  min-height:clamp(16rem,23vw,19rem);
+  padding:clamp(1.25rem,4vw,3rem);
+  background:linear-gradient(90deg,#172739fa 8%,#172739de 44%,#17273933),var(--place) right center/cover;
+  justify-content:center;
+}
+:is(.chapter-producer,.chapter-stories).collection-page .page-heading h1 {
+  font-size:clamp(1.65rem,4.3vw,3.55rem); line-height:1.12; margin:0 0 .7rem
+}
+:is(.chapter-producer,.chapter-stories).collection-page .mah-intro { max-width:36ch; font-size:1rem; line-height:1.5 }
+.listing-head,.listing-actions,.delete-draft,.sales-row { display:flex; align-items:center; flex-wrap:wrap; gap:.8rem }
+.listing-head>div { flex:1 1 11rem; min-width:0; overflow-wrap:anywhere }
+.listing-head img { width:clamp(5rem,11vw,9rem); aspect-ratio:1; object-fit:cover; border-radius:14px }
+.listing-head :is(h3,p) { margin:.35rem 0 }
+.listing-actions,.delete-draft,.extra-fields { margin-top:1rem; padding-top:1rem; border-top:1px solid var(--line) }
+.listing-actions form,.delete-draft form { margin:0 }
+.listing-actions .remove-draft { margin-inline-start:auto; text-decoration:underline; background:none; color:var(--wine); border:0 }
+.delete-draft p { flex-basis:100%; margin:0 }
+.sales-links,.import-catalogue,.extra-fields { min-width:0; overflow-wrap:anywhere }
+.sales-links>a { display:inline-block; margin-inline-end:.8rem; margin-top:.6rem }
+.sales-row { align-items:end; margin-block:1rem }
+.sales-row label:first-child { flex:1 1 9rem }
+.sales-row label:nth-child(2) { flex:3 1 14rem }
+.sales-row :is(input,select),.import-catalogue :is(input,select) { width:100%; min-width:0 }
+.import-catalogue label,.extra-fields label { display:grid; margin-block:.85rem; gap:.35rem }
+.import-catalogue ol { max-height:18rem; overflow:auto }
+@media(max-width:650px){
+  :is(.chapter-producer,.chapter-stories).collection-page .page-heading { min-height:15rem; background:linear-gradient(90deg,#172739ed,#17273996),var(--place) center/cover }
+  .listing-actions>* { flex:1 1 auto }
+  .listing-actions button { width:100% }
+  .sales-row label { flex-basis:100% !important }
+}

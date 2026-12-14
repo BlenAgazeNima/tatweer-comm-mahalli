@@ -78,9 +78,24 @@ This project expects the original Mahalli Supabase schema. The source snapshot d
 1. A customer signs up and verifies their email. A maker starts at `/apply`, confirms the email if necessary, returns to the form and submits the business details with consent. Email confirmation alone does not submit an application.
 2. In `/producer`, pending applicants can prepare drafts and HTTPS purchase channels. Choose all products for a website or Instagram profile. Choose a specific draft for a direct Noon or Amazon listing. The producer supplies each link. Mahalli does not guess product matches or process checkout.
 3. A trusted admin opens `/admin/login` and reviews the **business** under Applications. The queue refreshes on focus and every 30 seconds. Product drafts never appear in this queue. A demo account without a submitted application cannot be approved.
-4. After approval, refresh the dashboard and open Products. Change a draft to published. The producer can now publish stories at `/producer/stories`. Archiving a product removes it from public discovery.
+4. After approval, refresh the dashboard and open Products. Select Publish product on a saved draft. At least one active HTTPS channel must apply. A draft can be deleted into the archive and restored. The producer can now publish stories at `/producer/stories`. Archiving a product removes it from public discovery.
 5. In a separate customer session open `/explore`, select the product and check Where to buy. Verify the links open the intended destinations. Customers can save finds to Passport and manage Wishes.
 6. Customers share memories at `/customer/stories`. A memory and its optional photo need a separate editorial review before publication. Use only photos you have permission to publish. Keep uploads below 4 MB. Product photos have public URLs even when a listing is private.
+
+### Bringing an existing store to Mahalli
+
+Add store-wide links on the application or under Purchase channels. Use Products > Import a catalogue for a CSV export. Select one category per batch. The file is parsed in the browser. Preview the rows and confirm before creating drafts. Names already present in the catalogue or repeated in the file are skipped. Add photos to the drafts individually.
+
+| CSV column | Meaning |
+| --- | --- |
+| name | Required product name, also accepts Title |
+| description | At least 10 characters, also accepts Body (HTML) as plain text |
+| price | Optional number in AED, also accepts Variant Price |
+| url | Optional direct HTTPS purchase link, also accepts Product URL |
+
+This is a one-time import. A store URL does not automatically import inventory or synchronize prices. The importer does not group variants. Use unique names for separate listings.
+
+After publishing, open Product story (optional) to send a story to the admin's Memories and product stories queue. Approval adds the story to Our heritage and links it from the product. One submission is supported per product. Publishing and unpublishing the product is separate from editorial review.
 
 The language button switches between English and Arabic for the tab. Author-provided Arabic fields take precedence in Arabic mode. Free text remains in its original language when no translation exists. Discovery ranks published candidates and falls back to keyword matching. View and click collection is disabled.
 

@@ -49,14 +49,14 @@ class MahalliSmokeTest(unittest.TestCase):
         app.dependency_overrides[get_current_user] = lambda: user
         self.addCleanup(app.dependency_overrides.clear)
         db = MagicMock()
-        rows = {"categories": [{"id": category}], "producers": [], "products": [],
+        rows = {"cultural_stories": [], "community_memories": [], "categories": [{"id": category}], "producers": [], "products": [],
                 "producer_applications": [], "purchase_channels": []}
 
         def rpc(name, params):
             if name == "register_producer":
-                maker = dict(id=business, owner_id=params["p_user_id"], status="pending", listing_type="registered")
+                maker = dict(id=business, business_name=params["p_business_name"], owner_id=params["p_user_id"], status="pending", listing_type="registered")
                 rows["producers"].append(maker)
-                rows["producer_applications"].append(dict(id=application, producers=maker))
+                rows["producer_applications"].append(dict(id=application, producer_id=business, producers=maker))
             else:
                 self.assertEqual(name, "review_producer_application")
                 self.assertEqual(params["p_application_id"], application)
@@ -80,7 +80,7 @@ class MahalliSmokeTest(unittest.TestCase):
                 return query
 
             def insert(data):
-                row = dict(data, id=str(uuid4()))
+                row = {"id":str(uuid4()), **data}
                 rows[name].append(row)
                 selected[:] = [row]
                 return query
@@ -94,6 +94,8 @@ class MahalliSmokeTest(unittest.TestCase):
             query.insert.side_effect = insert
             query.update.return_value = query
             query.eq.side_effect = match
+            query.in_.side_effect = lambda field, values: match(field, values[0])
+            query.is_.side_effect = lambda field, value: match(field, None)
             query.neq.side_effect = lambda key, value: match(key, value, True)
             query.execute.side_effect = execute
             return query
@@ -125,11 +127,31 @@ class MahalliSmokeTest(unittest.TestCase):
         self.assertEqual(api.get(queue).status_code, 403)
         user.update(role="admin", id=str(uuid4()))
         self.assertEqual(api.get(queue+"?status=pending").json()["applications"][0]["id"], application)
+        self.assertEqual(len(api.get(queue).json()["applications"][0]["store_links"]), 2)
         result = api.patch(queue+"/"+application+"/review", json={"decision":"approved"})
         self.assertEqual(result.status_code, 200, result.text)
         self.assertEqual(api.get(public).status_code, 404)
         user.update(role="producer", id=owner)
+        saved_links = rows["purchase_channels"]
+        rows["purchase_channels"] = []
+        self.assertEqual(api.patch(status, json={"status":"published"}).status_code, 422)
+        rows["purchase_channels"] = saved_links
         self.assertEqual(api.patch(status, json={"status":"published"}).status_code, 200)
+        story = "/api/producer/products/" + product + "/story"
+        payload = {"content":"This is a product story for admin review.", "consent":True}
+        self.assertEqual(api.post(story, json=payload).status_code, 201)
+        self.assertEqual(api.post(story, json=payload).status_code, 409)
+        self.assertNotIn("story_slug", api.get(public).json())
+        self.assertEqual(rows["community_memories"][0]["content"], payload["content"])
+        for channel in saved_links[:2]:
+            endpoint = "/api/producer/channels/" + channel["id"] + "/status"
+            self.assertEqual(api.patch(endpoint,json={"is_active":False}).status_code,200)
+        endpoint = "/api/producer/channels/" + saved_links[2]["id"] + "/status"
+        self.assertEqual(api.patch(endpoint,json={"is_active":False}).status_code,409)
+        for link in saved_links:
+            link["is_active"] = True
+        rows["cultural_stories"].append({"slug":"memory-"+rows["community_memories"][0]["id"],"status":"published"})
+        self.assertIn("story_slug", api.get(public).json())
         user.update(role="customer", id=str(uuid4()))
         channels = api.get(public).json()["purchase_channels"]
         self.assertEqual({c["channel_type"] for c in channels}, {"website", "instagram", "noon"})

@@ -1,3 +1,4 @@
+import { LinkFields, readLinks, saveLinks, ImportCatalogue } from './StoreTools'
 import { useLanguage, t, localized } from './Locale'
 import { useEffect, useState } from 'react'
 import { MemoryReview } from './Memories'
@@ -23,6 +24,7 @@ export function ApplicationForm() {
     </section>}
     <div hidden={confirmation && !auth.user}>
     <Form className="mah-panel business-form" label={auth.user ? 'Submit application' : 'Create account and continue'} action={async (fields, form) => {
+    const storeLinks = readLinks(fields)
     const { email, password, ...body } = Object.fromEntries(fields)
     if (!auth.user) {
       const result = await auth.signUp(email, password)
@@ -35,6 +37,8 @@ export function ApplicationForm() {
     if (auth.role !== 'customer') throw new Error('Wait for your account to finish loading.')
     delete body.permission
     const response = await api.post('/api/producer/register', body)
+    try { await saveLinks(storeLinks) }
+    catch { sessionStorage.setItem("storeLinkError","1") }
     await auth.refreshProfile()
     return response.message
   }}>
@@ -44,6 +48,7 @@ export function ApplicationForm() {
     <label className="wide">{t("Description")}<textarea name="description" placeholder={t("What do you make and where did your business begin?")} required minLength={10} maxLength={2000} /></label>
     <label>{t("Emirate")}<select name="emirate" required defaultValue=""><option value="" disabled>{t("Choose an emirate")}</option>{emirates.map(item => <option key={item} value={item}>{t(item)}</option>)}</select></label>
     <label>{t("City")}<input name="city" required minLength={2} maxLength={100} /></label>
+    <LinkFields store/>
     <h2>{t("Contact details")}</h2>
     <label>{t("Contact name")}<input name="contact_name" required minLength={2} maxLength={100} /></label>
     <label>{t("Contact phone")}<input name="contact_phone" type="tel" maxLength={30} /></label>
@@ -60,10 +65,12 @@ export function ApplicationForm() {
 }
 
 export function Producer() {
-  const [revision, setRevision] = useState(0)
+  const [storeError] = useState(()=>sessionStorage.getItem("storeLinkError"))
+  useEffect(()=>{sessionStorage.removeItem("storeLinkError")},[])
   useLanguage()
   const overview = useResource('/api/dashboard/overview')
   return <Resource resource={overview}>{data => <>
+    {storeError && <p role="alert">{t("Application saved. Please add your store links again.")}</p>}
     <section className="business-intro"><div>
       <small>{[data.business.city,data.business.emirate].filter(Boolean).join(' · ') || 'Business profile'}</small>
       <h2>{data.business.business_name}</h2><p>{t("Business approval")}</p><span className="badge">{t(data.business.status)}</span>
@@ -73,7 +80,7 @@ export function Producer() {
       : <>
         {canContribute(data.business) && <>
           <p className="studio-note">{t("Prepare your photos and product details here. ")}{t(data.business.listing_type === 'demo' ? 'Demo listings stay in draft.' : 'You can publish listings once your business is approved.')}</p>
-          <Products draftsOnly onDraft={()=>setRevision(n=>n+1)} /><Channels revision={revision}/>
+          <Products draftsOnly/>
         </>}
         <ApplicationStatus />
       </>}
@@ -127,25 +134,28 @@ function ApplicationStatus() {
 function ApprovedWorkspace({ overview, onChange }) {
   useLanguage()
   const [tab, setTab] = useState('Overview')
+  const [startNew,setStartNew] = useState(false)
   return <><div className="mah-tabs" aria-label={t("Producer sections")}>{['Overview', 'Products', 'Purchase channels', 'Demand'].map(item =>
-    <button key={item} type="button" aria-pressed={tab === item} onClick={() => setTab(item)}>{t(item)}</button>
+    <button key={item} type="button" aria-pressed={tab === item} onClick={() => {setStartNew(false); setTab(item); if(item==='Overview') onChange()}}>{t(item)}</button>
   )}</div>
-    {tab === 'Overview' && <><div className="mah-tabs"><button className="mah-button" onClick={() => setTab('Products')}>{t("+ Add a product")}</button><button type="button" onClick={onChange}>{t("Refresh overview")}</button></div><dl className="mah-metrics">{Object.entries(overview.overview).map(([key, value]) => <div key={key}><dt>{t(key.replaceAll('_', ' '))}</dt><dd>{value}</dd></div>)}</dl>
+    {tab === 'Overview' && <><div className="mah-tabs"><button className="mah-button" onClick={() => {setStartNew(true); setTab('Products')}}>{t("+ Add a product")}</button><button type="button" onClick={onChange}>{t("Refresh overview")}</button></div><dl className="mah-metrics">{Object.entries(overview.overview).map(([key, value]) => <div key={key}><dt>{t(key.replaceAll('_', ' '))}</dt><dd>{value}</dd></div>)}</dl>
       <h2>{t("Product interest")}</h2>
       <p>{t("Passport saves are current. Views and purchase clicks are historical totals. Mahalli has paused collection of new views and clicks.")}</p>
       {overview.product_performance.length ? <div className="performance"><table><thead><tr><th>{t("Product")}</th><th>{t("Views")}</th><th>{t("Purchase clicks")}</th><th>{t("Saves")}</th></tr></thead>
         <tbody>{overview.product_performance.map(item => <tr key={item.id}><th scope="row">{localized(item, 'name')}</th><td>{item.views}</td><td>{item.purchase_clicks}</td><td>{item.saves}</td></tr>)}</tbody>
       </table></div> : <p>{t("Once you add products, you’ll see which ones people save here.")}</p>}</>}
-    {tab === 'Products' && <Products />}
+    {tab === 'Products' && <Products startNew={startNew} />}
     {tab === 'Purchase channels' && <Channels />}
     {tab === 'Demand' && <Demand />}
   </>
 }
 
-function ProductForm({ product, categories, onSave }) {
+function ProductForm({ product, categories, channels, onSave }) {
+  const [version,resetLinks] = useState(0)
   useLanguage()
   const label = product ? 'Save changes' : 'Create draft'
   return <Form className="business-form" label={label} action={async (fields, form) => {
+    const links = readLinks(fields).filter(link=>!channels.some(c=>c.url===link.url))
     const { file, ...body } = Object.fromEntries(fields)
     if (file?.size > 4 * 1024 * 1024) throw new Error('Choose an image up to 4 MB.')
     for (const key of ['name_ar', 'description_ar', 'origin', 'cultural_significance']) body[key] = optional(body[key])
@@ -153,76 +163,131 @@ function ProductForm({ product, categories, onSave }) {
     if ('price' in body) body.price = amount(body.price)
     body.is_available = fields.has('is_available')
     const response = product ? await api.patch(`${productPath}/${product.id}`, body) : await api.post(productPath, body)
+    const id = response.product.id
+    const tasks = [saveLinks(links,id)]
+    if (file?.size) tasks.push(api.upload('/api/producer/images/' + id, file))
+    const results = await Promise.allSettled(tasks)
     if (!product) form.reset()
-    if (file?.size) {
-      try {
-        await api.upload('/api/producer/images/' + response.product.id, file)
-      } catch (error) {
-        onSave()
-        throw new Error('Draft saved. Open the listing to retry the image upload. ' + error.message)
-      }
-    }
-    onSave()
+    else form.elements.file.value = ''
+    resetLinks(n=>n+1)
+    onSave(id,results.some(r=>r.status==='rejected'))
     return response.message
   }}>
     <h3 className="wide">{t("The essentials")}</h3>
     <label>{t("Product name")}<input name="name" defaultValue={product?.name} minLength={2} maxLength={150} required /></label>
     <label>{t("Name in Arabic")}<input name="name_ar" dir="rtl" defaultValue={product?.name_ar || ''} maxLength={150} /></label>
-    {!product && <label className="wide">{t("Product photo (JPEG, PNG or WebP, up to 4 MB)")}<input type="file" name="file" accept="image/jpeg,image/png,image/webp"/></label>}
+    <label className="wide">{t("Product photo (JPEG, PNG or WebP, up to 4 MB)")}<input type="file" name="file" accept="image/jpeg,image/png,image/webp"/></label>
     <label>{t("Description")}<textarea name="description" defaultValue={product?.description} minLength={10} required /></label>
     <label>{t("Description in Arabic")}<textarea name="description_ar" dir="rtl" defaultValue={product?.description_ar || ''} /></label>
     <label>{t("Category")}<select name="category_id" defaultValue={product?.category_id || ''} required><option value="">{t("Choose a category")}</option>{categories.map(item => <option key={item.id} value={item.id}>{localized(item, 'name')}</option>)}</select></label>
     {!product?.product_variants?.length && <label>{t("Price (AED)")}<input name="price" type="number" min="0" step=".01" max="99999999.99" defaultValue={product?.price ?? ''} /></label>}
-    <h3 className="wide">{t("The story behind your product")}</h3>
+    <LinkFields key={version} channels={channels}/>
+    <details className="wide extra-fields"><summary>{t("Product details (optional)")}</summary>
     <label>{t("Origin")}<input name="origin" defaultValue={product?.origin || ''} maxLength={150} /></label>
-    <label>{t("Cultural significance")}<textarea name="cultural_significance" defaultValue={product?.cultural_significance || ''} maxLength={2000} /></label>
+    {product?.cultural_significance && <label>{t("Cultural significance")}<textarea name="cultural_significance" defaultValue={product?.cultural_significance || ''} maxLength={2000} /></label>}
     {Object.entries({ ingredients: 'Ingredients', flavors: 'Flavours', tags: 'Tags', festival_names: 'Festival names' }).map(([key, title]) =>
       <label key={key}>{t(title)}{t(" (comma-separated)")}<input name={key} defaultValue={product?.[key]?.join(', ') || ''} maxLength={2000} /></label>)}
+    </details>
     <label className="mah-check"><input name="is_available" type="checkbox" defaultChecked={product?.is_available !== false} />{t(" Available")}</label>
   </Form>
 }
 
-function Products({ draftsOnly = false, onDraft }) {
+function Products({ draftsOnly = false, startNew = false }) {
   useLanguage()
   const [filter,setFilter] = useState('all')
+  const [editing,setEditing] = useState(startNew?'new':null)
+  const [notice,setNotice]=useState("")
+  const [removing,setRemoving] = useState(null)
   const resource = useResource(productPath)
   const categories = useResource('/api/categories')
-  return <Resource resource={categories}>{classification => <>
-    <details className="mah-panel"><summary>{t("+ Add a product")}</summary>
-      {!draftsOnly && <p>{t("Create a draft with a photo, then open the listing below to publish it.")}</p>}
-      <ProductForm categories={classification.categories} onSave={()=>{setFilter('draft'); resource.reload(); onDraft?.()}} /></details>
-    <h2>{t("My listings")}</h2>
-    <p>{t(draftsOnly ? 'Drafts stay private until your business is approved and you publish them.' : 'Your business is approved. Publish a draft directly when it is ready.')}</p>
-    <div className="mah-tabs">{['all','draft','published','archived'].map(value=><button key={value} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{t(value)}</button>)}</div>
-    <Resource resource={resource}>{data => data.products.some(item=>filter==='all'||item.status===filter) ? data.products.filter(item=>filter==='all'||item.status===filter).map(product => <details className="mah-panel" key={product.id}>
-      <summary>{localized(product, 'name')} <span className="badge">{t(product.status)}</span></summary>
-      {product.image_url && <img className="listing-photo" src={product.image_url} alt={product.name}/>}
-      {product.status !== 'archived' && <><ProductForm product={product} categories={classification.categories} onSave={resource.reload} />
-        <Form label="Upload image" action={async fields => {
-          const file = fields.get('file')
-          if (!file.size || file.size > 4 * 1024 * 1024) throw new Error('Choose an image up to 4 MB.')
-          const response = await api.upload(`/api/producer/images/${product.id}`, file)
-          resource.reload()
-          return response.message
-        }}><label>{t("Product image")}<input type="file" name="file" accept="image/jpeg,image/png,image/webp" required /></label></Form></>}
-      {!draftsOnly && <Form label="Change status" action={async fields => {
-        await api.patch(`${productPath}/${product.id}/status`, { status: fields.get('status') })
-        resource.reload()
-      }}><label>{t("Listing status")}<select name="status" defaultValue={product.status}>{['draft', 'published', 'archived'].map(status => <option key={status} value={status}>{t(status)}</option>)}</select></label></Form>}
-    </details>) : <p>{t("No listings in this view.")}</p>}</Resource>
-  </>}</Resource>
+  const channels = useResource(channelPath)
+  const reload = ()=>{ resource.reload(); channels.reload() }
+  function saved(id,failed) {
+    setNotice(failed?"Product saved. Check the photo and links and retry any missing items.":"")
+    setFilter('draft')
+    setEditing(failed?id:null)
+    reload()
+  }
+  return <Resource resource={categories}>{classification => <Resource resource={channels}>{sales =>
+    <Resource resource={resource}>{data=>{
+      const store = sales.channels.filter(c=>c.is_active && !c.product_id)
+      const visible=data.products.filter(p=>filter==='all'?p.status!=='archived':p.status===filter)
+      return <>
+        <details className="mah-panel"><summary>{t('Store links')} ({store.length})</summary>
+          <p>{t('These links appear on your store and all your products after approval.')}</p>
+          <Channels onChange={channels.reload}/>
+        </details>
+        <details className="mah-panel" open={editing==='new'} onToggle={e=>{
+          if(e.currentTarget.open) setEditing('new')
+          else setEditing(old=>old==='new'?null:old)
+        }}><summary>{t('+ Add a product')}</summary>
+          <ProductForm categories={classification.categories} channels={store} onSave={saved}/>
+        </details>
+        <ImportCatalogue categories={classification.categories} products={data.products} onDone={()=>saved()}/>
+        <h2>{t('My listings')}</h2>{notice && <p role='alert'>{t(notice)}</p>}
+        <p>{t(draftsOnly ? 'Drafts stay private until your business is approved and you publish them.' : 'Your business is approved. Publish a draft directly when it is ready.')}</p>
+        <div className="mah-tabs">{['all','draft','published','archived'].map(value=><button key={value} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{t(value==='all'?'Current listings':value)}</button>)}</div>
+        {!visible.length && <p>{t('No listings in this view.')}</p>}
+        {visible.map(product=>{
+          const links=sales.channels.filter(c=>c.is_active && (!c.product_id || c.product_id===product.id))
+          const change = async status=>{
+            await api.patch(productPath+'/'+product.id+'/status',{status})
+            setRemoving(null)
+            setEditing(null)
+            setFilter(status==='archived'?'all':status)
+            reload()
+            return ''
+          }
+          const draft=product.status==='draft'
+          return <article className="mah-panel listing-editor" key={product.id}>
+            <div className="listing-head">
+              {product.image_url && <img src={product.image_url} alt=""/>}
+              <div><span className="badge">{t(product.status)}</span>
+                <h3>{localized(product,'name')}</h3>
+                <p>{product.price!=null && 'AED '+product.price+' · '}{links.length ? links.map(l=>l.label).join(' · ') : t('Add a purchase link before publishing.')}</p>
+              </div>
+            </div>
+            <div className="listing-actions">
+              {product.status!=='archived' && <button type="button" aria-expanded={editing===product.id} onClick={()=>setEditing(editing===product.id?null:product.id)}>{t(editing===product.id?'Close form':'Edit product')}</button>}
+              {draft && editing!==product.id && !draftsOnly && !!links.length && <Form label="Publish product" action={()=>change('published')}/>}
+              {!draft && <Form label={product.status==='published'?'Unpublish':'Restore draft'} action={()=>change('draft')}/>}
+              {draft && <button type="button" className="remove-draft" onClick={()=>setRemoving(product.id)}>{t('Delete draft')}</button>}
+            </div>
+            {removing===product.id && <div className="delete-draft" role="group">
+              <p>{t('Move this draft to the archive? You can restore it later.')}</p>
+              <button type="button" onClick={()=>setRemoving(null)}>{t('Cancel')}</button>
+              <Form label="Confirm deletion" action={()=>change('archived')}/>
+            </div>}
+            {editing===product.id && product.status!=='archived' && <ProductForm product={product} categories={classification.categories} channels={links} onSave={(id,failed)=>{if(!failed)setEditing(null); setNotice(failed?"Product saved. Check the photo and links and retry any missing items.":"Saved."); reload()}}/>}
+            {product.status==='published' && <details className="extra-fields">
+              <summary>{t('Product story (optional)')}</summary>
+              {product.story_status ? <span className="badge">{t(product.story_status)}</span> :
+              <Form label="Submit for review" className="business-form" action={async fields=>{
+                await api.post(productPath+'/'+product.id+'/story',{content:fields.get('content'),consent:fields.has('consent')})
+                resource.reload()
+                return 'Submitted'
+              }}>
+                <label className="wide">{t('The story behind your product')}<textarea name="content" required minLength={30} rows={6}/></label>
+                <label className="wide permission"><input type="checkbox" name="consent" required/>{t('I agree to publish this story under my business name in Our heritage after admin approval.')}</label>
+              </Form>}
+            </details>}
+          </article>
+        })}
+      </>
+    }}</Resource>}
+  </Resource>}</Resource>
 }
 
-function Channels({ revision = 0 }) {
+function Channels({ onChange }) {
   useLanguage()
   const resource = useResource(channelPath)
   const products = useResource(productPath)
-  useEffect(()=>{ if (revision) products.reload() }, [revision])
+
   return <><h2>{t("Purchase channels")}</h2><Resource resource={products}>{data => <Form label="Add channel" action={async (fields, form) => {
     const body = Object.fromEntries(fields)
     const response = await api.post(channelPath, { ...body, product_id: optional(body.product_id), is_primary: fields.has('is_primary') })
     form.reset()
-    resource.reload()
+    resource.reload(); onChange?.()
     return response.message
   }}>
     <label>{t("Product")}<select name="product_id"><option value="">{t("All products")}</option>{data.products.filter(item => item.status !== 'archived').map(item => <option key={item.id} value={item.id}>{localized(item, 'name')}</option>)}</select></label>
@@ -235,7 +300,7 @@ function Channels({ revision = 0 }) {
     <h3>{item.label}</h3><a href={item.url} rel="noopener noreferrer" target="_blank">{item.url}</a><p>{item.product_id ? products.data?.products.find(p=>p.id===item.product_id)?.name : t("All products")}</p><p>{t(item.channel_type)} · {t(item.is_active ? 'Active' : 'Inactive')}</p>
     <Form label={item.is_active ? 'Deactivate' : 'Activate'} action={async () => {
       await api.patch(`${channelPath}/${item.id}/status`, { is_active: !item.is_active })
-      resource.reload()
+      resource.reload(); onChange?.()
     }} />
   </article>) : <p>{t("No purchase channels have been added.")}</p>}</Resource></>
 }
@@ -258,7 +323,7 @@ export function Admin() {
   return <>
     <div className="mah-tabs" role="group" aria-label={t("Review queue")}>
       <button aria-pressed={!memories} onClick={()=>setMemories(false)}>{t("Applications")}</button>
-      <button aria-pressed={memories} onClick={()=>setMemories(true)}>{t("Community memories")}</button>
+      <button aria-pressed={memories} onClick={()=>setMemories(true)}>{t("Memories and product stories")}</button>
     </div>
     {memories ? <MemoryReview/> : <Applications/>}
   </>
@@ -284,6 +349,7 @@ function Applications() {
       <small>{t(status)} · {t(item.producers?.emirate)}</small>
       <h3>{item.producers?.business_name}</h3><p>{item.producers?.description}</p>
       <p>{[item.producers?.city, item.producers?.emirate, item.producers?.status].filter(Boolean).join(' · ')}</p>
+      {item.store_links?.map(link=><p key={link.id}><a target="_blank" rel="noopener noreferrer" href={link.url}>{link.label} · {new URL(link.url).hostname}</a></p>)}
       <p>{[item.contact_name, item.contact_email, item.contact_phone].filter(Boolean).join(' · ')}</p>
       {item.business_registration_number && <p>{t("Registration · ")}{item.business_registration_number}</p>}
       <p>{item.additional_information}</p>{item.admin_notes && <p>{t("Review notes · ")}{item.admin_notes}</p>}

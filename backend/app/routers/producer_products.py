@@ -1,6 +1,7 @@
 import logging
 
-from uuid import UUID
+from uuid import UUID, uuid5, NAMESPACE_URL
+from app.services.purchase import valid_purchase_url
 from typing import Literal
 from datetime import datetime, timezone
 
@@ -214,6 +215,13 @@ def list_own_products(
         .order("created_at", desc=True)
         .execute()
     )
+
+    if response.data:
+        keys = {story_key(p["id"]): p for p in response.data}
+        stories = client.table("community_memories").select("id,status").eq(
+            "owner", user["id"]).in_("id", list(keys)).execute().data
+        for story in stories:
+            keys[story["id"]]["story_status"] = story["status"]
 
     return {
         "business_name": business["business_name"],
@@ -457,7 +465,7 @@ def update_product_status(
 
     client = get_admin_client()
 
-    business = get_owned_business(user["id"])
+    business = get_owned_business(user["id"], for_content=request.status != "published")
 
     product = get_owned_product(
         client,
@@ -492,6 +500,13 @@ def update_product_status(
 
     # Validate publication requirements
     if new_status == "published":
+
+        links = client.table("purchase_channels").select("url,product_id").eq(
+            "producer_id", business["id"]
+        ).eq("is_active", True).execute().data
+        if not any(link.get("product_id") in (None, str(product_id)) and
+                   valid_purchase_url(link["url"]) for link in links):
+            raise HTTPException(422, "Add a purchase link before publishing.")
 
         if not product["name"].strip():
             raise HTTPException(
@@ -539,3 +554,32 @@ def update_product_status(
         "previous_status": current_status,
         "status": new_status
     }
+
+
+def story_key(product_id):
+    return str(uuid5(NAMESPACE_URL, f"mahalli:product-story:{product_id}"))
+
+
+class ProductStory(BaseModel):
+    content: str = Field(min_length=30)
+    consent: Literal[True]
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+
+@router.post("/{product_id}/story", status_code=201)
+def submit_product_story(product_id: UUID, story: ProductStory,
+                         user: dict = Depends(require_roles("producer"))):
+    client = get_admin_client()
+    business = get_owned_business(user["id"])
+    product = get_owned_product(client, product_id, business["id"])
+    if product["status"] != "published":
+        raise HTTPException(409, "Publish the product before sharing its story.")
+    key = story_key(product_id)
+    table = client.table("community_memories")
+    if table.select("id").eq("id", key).execute().data:
+        raise HTTPException(409, "Story already submitted.")
+    client.table("community_memories").insert({
+        "id": key, "owner": user["id"], "title": product["name"],
+        "credit": business["business_name"], "content": story.content
+    }).execute()
+    return {"status": "pending"}

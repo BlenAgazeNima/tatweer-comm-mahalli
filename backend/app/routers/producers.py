@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from uuid import UUID
 from app.database import supabase
+from app.services.purchase import valid_purchase_url
 from app.services.catalogue import PUBLIC_PRODUCT, public_products
 
 router = APIRouter(
@@ -65,6 +66,9 @@ def get_producer(producer_id: UUID):
         .execute()
     )
 
+    links = supabase.table("purchase_channels").select("id,label,url").eq(
+        "producer_id", str(producer_id)).eq("is_active", True).is_("product_id", "null").execute().data
+    producer["store_links"] = [link for link in links if valid_purchase_url(link["url"])]
     producer["products"] = products.data
 
     return producer
