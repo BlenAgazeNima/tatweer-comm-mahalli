@@ -1,3 +1,4 @@
+import { useLanguage, t } from './Locale'
 import { Festival } from './Festival'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -12,6 +13,7 @@ const local = [
 
 // Each print has its own lifetime. Bound the pool even on long pointer movements.
 function PhotoTrail({ stories = [] }) {
+  useLanguage()
   const [index, setIndex] = useState(0)
   const [prints, setPrints] = useState([])
   const previous = useRef(null)
@@ -38,25 +40,25 @@ function PhotoTrail({ stories = [] }) {
     const entry = {key, x:x-box.left, y:y-box.top, src:alternatives[key%alternatives.length].src}
     setPrints(items => [...items.filter(item=>item.src!==entry.src).slice(-5),entry])
   }
-  return <section className="trail" aria-label="Emirati photo trail" onPointerMove={reveal}
+  return <section className="trail" aria-label={t("Emirati photo trail")} onPointerMove={reveal}
     onPointerDown={e=>{if(e.pointerType!=='mouse') reveal(e)}} onPointerLeave={()=>{previous.current=null}}>
     <div className="trail-copy">
-      <small><Images size={18}/> The heritage collection</small>
-      <h2>Every place<br/><em>tells a story.</em></h2>
-      <p className="trail-hint">Move your pointer over the photos to reveal photographs.</p>
-      <p className="tap-hint">Tap the banner or use the arrows to explore.</p>
-      <Link to="/customer/stories">Read the stories <ArrowRight size={18}/></Link>
+      <small><Images size={18}/>{t(" The heritage collection")}</small>
+      <h2>{t("Every place")}<br/><em>{t("tells a story.")}</em></h2>
+      <p className="trail-hint">{t("Move your pointer over the photos to reveal photographs.")}</p>
+      <p className="tap-hint">{t("Tap the banner or use the arrows to explore.")}</p>
+      <Link to="/customer/stories">{t("Read the stories ")}<ArrowRight size={18}/></Link>
     </div>
     <div className="album">
       <figure key={src}><img src={src} alt={title} onError={unavailable}/>
-        <figcaption aria-live="polite">{slug ? <Link to={'/customer/stories/'+encodeURIComponent(slug)}>{title} ↗</Link> : title}
+        <figcaption aria-live="polite">{slug ? <Link to={'/customer/stories/'+encodeURIComponent(slug)}>{t(title)} ↗</Link> : title}
           {maker && <span>{maker}</span>}
         </figcaption>
       </figure>
       <div className="album-nav">
-        <button aria-label="Previous photo" onClick={()=>setIndex((index+photos.length-1)%photos.length)}><ArrowLeft size={18}/></button>
+        <button aria-label={t("Previous photo")} onClick={()=>setIndex((index+photos.length-1)%photos.length)}><ArrowLeft size={18}/></button>
         <span>{index+1} / {photos.length}</span>
-        <button aria-label="Next photo" onClick={()=>setIndex((index+1)%photos.length)}><ArrowRight size={18}/></button>
+        <button aria-label={t("Next photo")} onClick={()=>setIndex((index+1)%photos.length)}><ArrowRight size={18}/></button>
       </div>
     </div>
     {prints.filter(print=>print.src!==src).map(print=><img key={print.key} className="print" alt="" src={print.src} onError={unavailable}
@@ -66,6 +68,7 @@ function PhotoTrail({ stories = [] }) {
 }
 
 export function Journey({ stories }) {
+  useLanguage()
   const page = useRef(null)
   useEffect(()=>{
     const root = page.current
@@ -102,19 +105,19 @@ export function Journey({ stories }) {
     <div className="sky" aria-hidden="true"><div className="sun"/><div className="moon"/></div>
     <section className="dunes">
       <div className="shell">
-        <small>Liwa · Al Dhafra <i/> <span lang="ar">ليوا، الظفرة</span></small>
-        <figure className="liwa"><img src={photo('VaqwgedQ9XM')} alt="Walking with a camel across the Liwa dunes"/></figure>
-        <h1>Rooted in<br/>the <em>Emirates.</em></h1>
-        <p>Discover local products and the people who keep Emirati traditions alive.</p>
-        <Link to="/explore">Explore the souk <ArrowRight size={19}/></Link>
+        <small>{t("Liwa · Al Dhafra ")}</small>
+        <figure className="liwa"><img src={photo('VaqwgedQ9XM')} alt={t("Walking with a camel across the Liwa dunes")}/></figure>
+        <h1>{t("Rooted in")}<br/>{t("the ")}<em>{t("Emirates.")}</em></h1>
+        <p>{t("Discover local products and the people who keep Emirati traditions alive.")}</p>
+        <Link to="/explore">{t("Explore the souk ")}<ArrowRight size={19}/></Link>
       </div>
     </section>
     <section id="market"><div className="shell market-inner">
-      <div className="market-pair"><img src="/emirates/J614-rcvcXw.jpg" alt="Spices and dried flowers at Al Seef"/><img src={photo('9FZqVGWtlXU')} alt="A man greeting his camel in Liwa"/></div>
-      <div><small>Abu Dhabi <i/> <span lang="ar">أبوظبي</span></small>
-        <h2>Made close<br/><em>to home.</em></h2>
-        <p>From the scent of oud to the first sip of gahwa, find the tastes, crafts and rituals that make a house feel like home.</p>
-        <Link to="/explore">Browse local products <ArrowRight size={18}/></Link>
+      <div className="market-pair"><img src="/emirates/J614-rcvcXw.jpg" alt={t("Spices and dried flowers at Al Seef")}/><img src={photo('9FZqVGWtlXU')} alt={t("A man greeting his camel in Liwa")}/></div>
+      <div><small>{t("Abu Dhabi ")}</small>
+        <h2>{t("Made close")}<br/><em>{t("to home.")}</em></h2>
+        <p>{t("From the scent of oud to the first sip of gahwa, find the tastes, crafts and rituals that make a house feel like home.")}</p>
+        <Link to="/explore">{t("Browse local products ")}<ArrowRight size={18}/></Link>
       </div>
     </div></section>
     <PhotoTrail stories={stories}/>

@@ -95,7 +95,7 @@ export async function apiRequest(
     throw new Error(message)
   }
 
-  if (options.method && /^\/api\/(producer|admin|stories|memories)(\/|$)/.test(endpoint)) publicReads.clear()
+  if (options.method && /^\/api\/(producer|admin|stories|memories|dashboard)(\/|$)/.test(endpoint)) publicReads.clear()
   return data
 }
 

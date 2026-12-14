@@ -38,13 +38,11 @@ class CreateProductRequest(BaseModel):
     )
 
     description: str = Field(
-        min_length=10,
-        max_length=3000
+        min_length=10
     )
 
     description_ar: str | None = Field(
-        default=None,
-        max_length=3000
+        default=None
     )
 
     category_id: UUID
@@ -248,13 +246,11 @@ class UpdateProductRequest(BaseModel):
 
     description: str | None = Field(
         default=None,
-        min_length=10,
-        max_length=3000
+        min_length=10
     )
 
     description_ar: str | None = Field(
-        default=None,
-        max_length=3000
+        default=None
     )
 
     category_id: UUID | None = None

@@ -1,3 +1,4 @@
+import { useLanguage, t } from './Locale'
 import photosByUrl from './localPhotos.json'
 import { useState, useEffect, useRef } from 'react'
 import { ArrowLeft, ArrowRight, Pause, Play } from 'lucide-react'
@@ -27,6 +28,7 @@ const photos = [
 ]
 
 export function Festival() {
+  useLanguage()
   const panel = useRef(null)
   const [visible,setVisible] = useState(false)
   const [paused,setPaused] = useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -53,13 +55,13 @@ export function Festival() {
     setPaused(true)
     setPosition(index+slides.length+delta)
   }
-  return <section className="night festival" ref={panel} aria-label="Liwa Dates Festival 2025">
+  return <section className="night festival" ref={panel} aria-label={t("Liwa Dates Festival 2025")}>
     <div className="shell">
       <div className="festival-copy">
-        <small>July 2025 <i/><span lang="ar" dir="rtl">مهرجان ليوا للرطب</span></small>
-        <h2>Discover the<br/><em>Liwa Dates Festival</em></h2>
-        <p>Step back into the summer harvest in Al Dhafra, where growers brought their finest dates to the market and artisans shared the crafts of the oasis.</p>
-        <a href={archive} target="_blank" rel="noopener noreferrer">Visit the festival archive <ArrowRight size={18}/></a>
+        <small>{t("July 2025 ")}</small>
+        <h2>{t("Discover the")}<br/><em>{t("Liwa Dates Festival")}</em></h2>
+        <p>{t("Step back into the summer harvest in Al Dhafra, where growers brought their finest dates to the market and artisans shared the crafts of the oasis.")}</p>
+        <a href={archive} target="_blank" rel="noopener noreferrer">{t("Visit the festival archive ")}<ArrowRight size={18}/></a>
       </div>
       {slides.length > 0 && <figure className="festival-album">
         <div className="festival-frame">
@@ -70,12 +72,12 @@ export function Festival() {
         <figcaption>
           <div aria-live={paused?'polite':'off'}>{(index+1)+' / '+slides.length+' · '+slides[index].label}</div>
           {slides.length>1 && <div className="festival-controls">
-            <button aria-label="Previous festival photo" onClick={()=>move(-1)}><ArrowLeft size={18}/></button>
+            <button aria-label={t("Previous festival photo")} onClick={()=>move(-1)}><ArrowLeft size={18}/></button>
             <button aria-label={paused?'Play slideshow':'Pause slideshow'} onClick={()=>setPaused(!paused)}>{paused?<Play size={16}/>:<Pause size={16}/>}</button>
-            <button aria-label="Next festival photo" onClick={()=>move(1)}><ArrowRight size={18}/></button>
+            <button aria-label={t("Next festival photo")} onClick={()=>move(1)}><ArrowRight size={18}/></button>
           </div>}
         </figcaption>
-        <span>Photos · Abu Dhabi Media Office</span>
+        <span>{t("Photos · Abu Dhabi Media Office")}</span>
       </figure>}
     </div>
   </section>

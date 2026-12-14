@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from app.routers.producer_images import BUCKET_NAME, optimize_image
 
 from app.routers.producer_products import get_owned_business
+from app.routers.memories import attach_photos
 from app.services.admin_service import get_admin_client
 from app.services.auth_service import require_roles
 
@@ -40,8 +41,8 @@ STORY_FIELDS = """
 class HeritageStory(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     title: str = Field(min_length=3, max_length=150)
-    summary: str = Field(min_length=10, max_length=500)
-    content: str = Field(min_length=30, max_length=12000)
+    summary: str = Field(min_length=10)
+    content: str = Field(min_length=30)
 
 
 @router.post("", status_code=201)
@@ -60,7 +61,7 @@ def publish_with_cover(file: UploadFile, title: str = Form(), summary: str = For
 
 
 def save_story(story, user, file=None):
-    business = get_owned_business(user["id"], for_content=True)
+    business = get_owned_business(user["id"])
     row = {
         **story.model_dump(),
         "producer_id": business["id"],
@@ -133,6 +134,7 @@ def get_stories(
         .execute()
     )
 
+    attach_photos(response.data, published=True)
     return {
         "total": len(response.data),
         "stories": response.data
@@ -165,6 +167,7 @@ def get_story(slug: str):
         )
 
     story = response.data[0]
+    attach_photos([story], published=True)
 
     related = (
         supabase.table("story_products")

@@ -56,7 +56,7 @@ def create_channel(
 ):
 
     client = get_admin_client()
-    business = get_owned_business(user["id"])
+    business = get_owned_business(user["id"], for_content=True)
 
     if not valid_purchase_url(str(request.url)):
         raise HTTPException(
@@ -109,7 +109,7 @@ def list_channels(
 ):
 
     client = get_admin_client()
-    business = get_owned_business(user["id"])
+    business = get_owned_business(user["id"], for_content=True)
 
     response = (
         client.table("purchase_channels")
@@ -144,7 +144,7 @@ def update_channel_status(
 ):
 
     client = get_admin_client()
-    business = get_owned_business(user["id"])
+    business = get_owned_business(user["id"], for_content=True)
 
     response = (
         client.table("purchase_channels")

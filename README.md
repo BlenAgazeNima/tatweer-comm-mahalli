@@ -11,7 +11,7 @@ Mahalli is an Emirati product discovery and cultural heritage application. The R
 | `backend/tests/` | Offline smoke and authorization tests |
 | `backend/supabase/` | Read-only schema audit and optional database privilege hardening |
 
-## Install and run in VS Code
+## Run locally
 
 Open the `tatweer-community` folder. Use Node.js 22.12 or newer and Python 3.15, which matches the original backend environment used for the compatibility check.
 
@@ -20,7 +20,7 @@ In the first VS Code PowerShell terminal:
 ```powershell
 cd backend
 python -m venv .venv
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
@@ -34,7 +34,7 @@ In a second terminal opened from the project root:
 
 ```powershell
 cd frontend
-Copy-Item .env.example .env.local
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 npm ci
 npm run dev
 ```
@@ -68,20 +68,34 @@ This project expects the original Mahalli Supabase schema. The source snapshot d
 - Verify row-level security. A signed-in account can read its own profile and access only its own Passport and Wishes rows. Public API reads require approved, non-demo producers and published products. Review the corresponding direct Supabase read policies, including unpublished stories and variants. Direct table access uses Supabase grants and policies independently of FastAPI filters.
 - Use `backend/supabase/verify.sql` to inventory the original project. Review `restrict_server_operations.sql` in staging to restrict browser writes to server-managed tables and browser execution of privileged RPCs. It changes grants and contains no table or data changes. Verify any other clients that share this database before applying it.
 - Create or retain the `product-images` bucket with public reads, server-only writes and an appropriate upload limit of 5 MB. The API validates and re-encodes images to WebP. Public image URLs can be accessed independently of product publication status.
-- Keep only owner-authorized, verified catalogue and heritage records in the public database. Rows recorded with producer listing type `demo` are excluded. Review legacy records with other listing types before publishing. The application does not seed catalogue content, reviews, statistics, partnerships or stories.
+- Keep only owner-authorized, verified catalogue and heritage records in the public database. Rows recorded with producer listing type `demo` are excluded. Review legacy records with other listing types before publishing. The three short fictional stories are editorial examples, separate from contributor submissions.
 
-## Operating the app
+- Create a private `memory-photos` bucket with server-only access. Memory images use the submission UUID and a WebP extension. Admin and approved story views receive signed links valid for 15 minutes. Keep the public product bucket separate.
+- This repository assumes an existing schema. The audit and hardening scripts are not a complete database bootstrap.
 
-1. Browse and filter the public catalogue, run AI discovery and open a product to find its purchase channels or producer profile.
-2. Sign up as a customer to save products and notes, or create and manage Wishes.
-3. Submit a business application through **For producers**. Review it from **Administration** using an administrator account.
-4. Sign in as the approved producer to create a draft, upload an image, add a purchase channel and publish. The dashboard uses recorded events and aggregated Wishes.
-5. Publish verified cultural stories in the existing Supabase content workflow. The heritage pages display published entries and related public products.
+## From application to storefront
 
-AI discovery considers up to 80 catalogue candidates per request. It uses recognised AED budget phrases and only returns IDs from the supplied, eligible catalogue. Gemini failure uses keyword search. Unstructured requirements such as taste, event memories and allergies still depend on the product information that producers supply. Configure deployment-level request limits for public AI and analytics endpoints before opening the service to broad traffic. View and click counts are engagement events, and repeated events may be counted.
+1. A customer signs up and verifies their email. A maker starts at `/apply`, confirms the email if necessary, returns to the form and submits the business details with consent. Email confirmation alone does not submit an application.
+2. In `/producer`, pending applicants can prepare drafts and HTTPS purchase channels. Choose all products for a website or Instagram profile. Choose a specific draft for a direct Noon or Amazon listing. The producer supplies each link. Mahalli does not guess product matches or process checkout.
+3. A trusted admin opens `/admin/login` and reviews the **business** under Applications. The queue refreshes on focus and every 30 seconds. Product drafts never appear in this queue. A demo account without a submitted application cannot be approved.
+4. After approval, refresh the dashboard and open Products. Change a draft to published. The producer can now publish stories at `/producer/stories`. Archiving a product removes it from public discovery.
+5. In a separate customer session open `/explore`, select the product and check Where to buy. Verify the links open the intended destinations. Customers can save finds to Passport and manage Wishes.
+6. Customers share memories at `/customer/stories`. A memory and its optional photo need a separate editorial review before publication. Use only photos you have permission to publish. Keep uploads below 4 MB. Product photos have public URLs even when a listing is private.
 
-See `TESTING.md` for verification and live acceptance steps.
+The language button switches between English and Arabic for the tab. Author-provided Arabic fields take precedence in Arabic mode. Free text remains in its original language when no translation exists. Discovery ranks published candidates and falls back to keyword matching. View and click collection is disabled.
 
+## Verification
+
+Run these commands from the repository root in PowerShell.
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m unittest discover -s tests
+Set-Location ../frontend
+npm run build
+```
+
+The offline workflow test uses simulated database rows and RPCs. Use the steps above in staging to verify database permissions, email delivery and storage. Never use real credentials on a page flagged by the browser.
 
 ## Publishing Mahalli
 
@@ -90,3 +104,6 @@ See `TESTING.md` for verification and live acceptance steps.
 - Configure the host to serve index.html on direct visits to /admin/login, /customer/stories, /producer/stories and nested story links. Existing /stories links redirect by role.
 - Administrators sign in at /admin/login with an existing admin profile. There is no public admin registration.
 - For new Supabase projects apply backend/community_memories.sql after creating cultural_stories. The backend service role handles private submissions and atomic review.
+
+- For same-origin Vercel deployment use VITE_API_URL=/ and keep API rewrites ahead of the SPA fallback.
+- Allow the exact production /reset-password URL in Supabase Auth. Configure custom SMTP under Authentication > Emails with a verified Brevo sender, the Mahalli display name, port 587 and a dedicated SMTP key. Keep it out of Git. The production project was configured for 30 auth emails per hour. Check provider quotas and inactivity expiry before events. Confirmation and recovery templates live in backend/supabase/templates.

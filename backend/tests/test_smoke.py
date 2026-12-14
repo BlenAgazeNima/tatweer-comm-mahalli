@@ -39,6 +39,133 @@ class MahalliSmokeTest(unittest.TestCase):
                 delete.assert_called_once_with("self")
                 delete.reset_mock()
 
+    def test_producer_to_customer(self):
+        """Exercise the API with in-memory PostgREST rows and both RPCs stubbed."""
+        from types import SimpleNamespace
+        from uuid import uuid4
+        from unittest.mock import MagicMock
+        owner, business, application, category = [str(uuid4()) for _ in range(4)]
+        user = {"role": "customer", "id": owner, "email": "owner@example.org"}
+        app.dependency_overrides[get_current_user] = lambda: user
+        self.addCleanup(app.dependency_overrides.clear)
+        db = MagicMock()
+        rows = {"categories": [{"id": category}], "producers": [], "products": [],
+                "producer_applications": [], "purchase_channels": []}
+
+        def rpc(name, params):
+            if name == "register_producer":
+                maker = dict(id=business, owner_id=params["p_user_id"], status="pending", listing_type="registered")
+                rows["producers"].append(maker)
+                rows["producer_applications"].append(dict(id=application, producers=maker))
+            else:
+                self.assertEqual(name, "review_producer_application")
+                self.assertEqual(params["p_application_id"], application)
+                rows["producers"][0]["status"] = params["p_decision"]
+            return SimpleNamespace(execute=lambda: SimpleNamespace(data=business))
+
+        def table(name):
+            query = MagicMock()
+            selected = rows[name].copy()
+            for method in ("select", "order", "limit", "or_", "range"):
+                getattr(query, method).return_value = query
+
+            def match(field, value, negate=False):
+                if field == "product_variants.is_active":
+                    return query
+                def read(row):
+                    if field.startswith("producers."):
+                        return rows["producers"][0][field.split(".")[1]]
+                    return row.get(field)
+                selected[:] = [row for row in selected if (read(row) == value) != negate]
+                return query
+
+            def insert(data):
+                row = dict(data, id=str(uuid4()))
+                rows[name].append(row)
+                selected[:] = [row]
+                return query
+
+            def execute():
+                if query.update.called:
+                    for row in selected:
+                        row.update(query.update.call_args.args[0])
+                return SimpleNamespace(data=selected)
+
+            query.insert.side_effect = insert
+            query.update.return_value = query
+            query.eq.side_effect = match
+            query.neq.side_effect = lambda key, value: match(key, value, True)
+            query.execute.side_effect = execute
+            return query
+
+        db.table.side_effect = table
+        db.rpc.side_effect = rpc
+        for module in ("admin", "producer_registration", "producer_products", "producer_channels"):
+            self.enterContext(patch(f"app.routers.{module}.get_admin_client", return_value=db))
+        self.enterContext(patch("app.routers.products.supabase", db))
+        api = self.client
+        result = api.post("/api/producer/register", json=dict(business_name="Example", contact_name="Owner",
+                          description="Presentation only", city="Liwa", emirate="Abu Dhabi"))
+        self.assertEqual(result.status_code, 201, result.text)
+        user["role"] = "producer"
+        result = api.post("/api/producer/products", json=dict(name="Nivea", category_id=category,
+                                                              description="sample " * 1000))
+        self.assertEqual(result.status_code, 201, result.text)
+        product = result.json()["product"]["id"]
+        public = "/api/products/" + product
+        status = "/api/producer/products/" + product + "/status"
+        for label, url in [("website", "https://www.nivea-me.com/"), ("instagram", "https://www.instagram.com/nivea/"),
+                           ("noon", "https://www.noon.com/uae-en/search?q=nivea")]:
+            result = api.post("/api/producer/channels", json=dict(channel_type=label, label=label, url=url,
+                              product_id=product if label == "noon" else None))
+            self.assertEqual(result.status_code, 201, result.text)
+        self.assertEqual(api.patch(status, json={"status":"published"}).status_code, 403)
+        self.assertEqual(api.get(public).status_code, 404)
+        queue = "/api/admin/applications"
+        self.assertEqual(api.get(queue).status_code, 403)
+        user.update(role="admin", id=str(uuid4()))
+        self.assertEqual(api.get(queue+"?status=pending").json()["applications"][0]["id"], application)
+        result = api.patch(queue+"/"+application+"/review", json={"decision":"approved"})
+        self.assertEqual(result.status_code, 200, result.text)
+        self.assertEqual(api.get(public).status_code, 404)
+        user.update(role="producer", id=owner)
+        self.assertEqual(api.patch(status, json={"status":"published"}).status_code, 200)
+        user.update(role="customer", id=str(uuid4()))
+        channels = api.get(public).json()["purchase_channels"]
+        self.assertEqual({c["channel_type"] for c in channels}, {"website", "instagram", "noon"})
+
+    @patch("app.routers.memories.get_admin_client")
+    def test_memory_photo_consent_and_review(self, admin):
+        from io import BytesIO
+        from PIL import Image
+        from app.routers.memories import attach_photos
+
+        app.dependency_overrides[get_current_user] = lambda: {"role":"customer", "id":"owner"}
+        self.addCleanup(app.dependency_overrides.clear)
+        image = BytesIO()
+        Image.new("RGB", (10, 10)).save(image, "PNG")
+        photo = {"file": ("photo.png", image.getvalue(), "image/png")}
+        data = {"title":"Liwa", "content":"A day at the market " * 400, "consent":"false"}
+        endpoint = "/api/memories/with-cover"
+        self.assertEqual(self.client.post(endpoint, files=photo, data=data).status_code, 422)
+        admin.assert_not_called()
+        data["consent"] = "on"
+        result = self.client.post(endpoint, files=photo, data=data)
+        self.assertEqual(result.status_code, 201, result.text)
+        key = result.json()["id"]
+        db = admin.return_value
+        bucket = db.storage.from_.return_value
+        self.assertEqual(bucket.upload.call_args.kwargs["path"], key + ".webp")
+        row = {"slug":"memory-" + key}
+        published = db.table.return_value.select.return_value.eq.return_value.in_.return_value.execute.return_value
+        published.data = []
+        attach_photos([row], published=True)
+        bucket.create_signed_urls.assert_not_called()
+        published.data = [{"id":key}]
+        bucket.create_signed_urls.return_value = [{"path":key+".webp", "signedURL":"signed-photo"}]
+        attach_photos([row], published=True)
+        self.assertEqual(row["cover_image_url"], "signed-photo")
+
     def setUp(self):
         self.client = TestClient(app)
 
@@ -76,6 +203,8 @@ class MahalliSmokeTest(unittest.TestCase):
             writer.assert_not_called()
             business["status"] = "pending"
             self.assertEqual(self.client.post("/api/stories", json={**story, "producer_id": "other"}).status_code, 422)
+            self.assertEqual(self.client.post("/api/stories", json=story).status_code, 403)
+            business.update(status="approved", listing_type="registered")
             self.assertEqual(self.client.post("/api/stories", json=story).status_code, 201)
             row = writer.return_value.table.return_value.insert.call_args.args[0]
             self.assertEqual(row["producer_id"], "shop")

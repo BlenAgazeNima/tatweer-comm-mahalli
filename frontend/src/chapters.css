@@ -265,3 +265,24 @@
 @media(max-width:700px) {
   .chapter-wishes.collection-page .page-heading,.chapter-explore .page-heading { background-size:cover,cover,auto; background-position:center,center,center }
 }
+
+.brand { display:inline-flex; align-items:center; gap:.36em; direction:ltr }
+.brand::before { content:""; width:1.14em; height:1.14em; background:url('/mahalli.svg') center/contain no-repeat }
+.language-switch { background:#fff6e6; color:#572038; border:1px solid #d2bda9; border-radius:2rem; min-height:40px; padding:.3rem .85rem; cursor:pointer; font:600 1rem/1.4 system-ui }
+.landscape { position:relative }
+.entry-brand { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.55rem; position:relative; z-index:2 }
+.entry-brand .brand { font-size:clamp(1.15rem,2.6vw,2.4rem) }
+[dir=rtl] .mah-page .page-heading { text-align:left }
+[dir=rtl] .mah-page .page-heading :is(h1,p) { width:fit-content; margin-inline-start:auto; margin-inline-end:0; text-align:right }
+[dir=rtl] .mah-page .page-heading::after { margin-inline-start:auto }
+
+.application .language-switch { float:inline-end }
+html[dir=rtl] :is(h1,h2,h3,button,small,nav,body) { letter-spacing:normal; font-family:Tahoma,Arial,sans-serif; line-height:1.55 }
+html[dir=rtl] :is(input[type=email],input[type=url],input[type=tel]) { direction:ltr }
+html[dir=rtl] :is(.lucide-arrow-left,.lucide-arrow-right) { transform:scaleX(-1) }
+@media(max-width:760px){
+ .mah-header { flex-direction:row; justify-content:space-between }
+ .mah-header nav { width:100% }
+ .landscape .brand,.mah-header .brand { font-size:clamp(1.15rem,6vw,1.7rem) }
+ .language-switch { font-size:.9rem; padding-inline:.65rem }
+}
