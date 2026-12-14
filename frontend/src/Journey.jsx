@@ -2,7 +2,7 @@ import { useLanguage, t } from './Locale'
 import { Festival } from './Festival'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, ArrowLeft, Images } from 'lucide-react'
+import { ArrowRight, ArrowLeft, Images, Search, BookOpen, Sparkles } from 'lucide-react'
 
 const photo = id => '/abu-dhabi/' + id + '.jpg'
 const local = [
@@ -67,7 +67,7 @@ function PhotoTrail({ stories = [] }) {
   </section>
 }
 
-export function Journey({ stories }) {
+export function Journey({ stories, customer }) {
   const arabic = useLanguage()
   const page = useRef(null)
   useEffect(()=>{
@@ -114,6 +114,15 @@ export function Journey({ stories }) {
         <Link to="/explore">{t("Explore the souk ")}<ArrowRight size={19}/></Link>
       </div>
     </section>
+    <nav className="shell start-guide" aria-label={t("Where to start")}>
+      {[[Search,"Explore","Describe a product, even if you forgot its name.","/explore"],
+        [BookOpen,"Passport","Save a find to buy later and return to its maker.",customer?"/passport":"/signin"],
+        [Sparkles,"Wishes","Request something you could not find.",customer?"/wishes":"/signin"]
+      ].map(([Icon,title,description,path])=><Link key={title} to={path}>
+        <Icon aria-hidden="true"/><span><strong>{t(title)}</strong>{t(description)}
+        {path==="/signin" && <small>{t("Sign in to start")}</small>}</span>
+      </Link>)}
+    </nav>
     <section id="market"><div className="shell market-inner">
       <div className="market-pair"><img src="/emirates/J614-rcvcXw.jpg" alt={t("Spices and dried flowers at Al Seef")}/><img src={photo('9FZqVGWtlXU')} alt={t("A man greeting his camel in Liwa")}/></div>
       <div><small>{t("Abu Dhabi ")}</small>

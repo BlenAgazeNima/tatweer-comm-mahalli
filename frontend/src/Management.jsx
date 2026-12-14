@@ -143,7 +143,7 @@ function ApprovedWorkspace({ overview, onChange }) {
   useLanguage()
   const [tab, setTab] = useState('Overview')
   const [startNew,setStartNew] = useState(false)
-  return <><div className="mah-tabs" aria-label={t("Producer sections")}>{['Overview', 'Products', 'Purchase channels', 'Demand'].map(item =>
+  return <><div className="mah-tabs" aria-label={t("Producer sections")}>{['Overview', 'Products', 'Purchase channels', 'Customer wishes', 'Demand'].map(item =>
     <button key={item} type="button" aria-pressed={tab === item} onClick={() => {setStartNew(false); setTab(item); if(item==='Overview') onChange()}}>{t(item)}</button>
   )}</div>
     {tab === 'Overview' && <><div className="mah-tabs"><button className="mah-button" onClick={() => {setStartNew(true); setTab('Products')}}>{t("+ Add a product")}</button><button type="button" onClick={onChange}>{t("Refresh overview")}</button></div><dl className="mah-metrics">{Object.entries(overview.overview).map(([key, value]) => <div key={key}><dt>{t(key.replaceAll('_', ' '))}</dt><dd>{value}</dd></div>)}</dl>
@@ -154,6 +154,7 @@ function ApprovedWorkspace({ overview, onChange }) {
       </table></div> : <p>{t("Once you add products, you’ll see which ones people save here.")}</p>}</>}
     {tab === 'Products' && <Products startNew={startNew} />}
     {tab === 'Purchase channels' && <Channels />}
+    {tab === 'Customer wishes' && <WishInbox />}
     {tab === 'Demand' && <Demand />}
   </>
 }
@@ -311,6 +312,38 @@ function Channels({ onChange }) {
       resource.reload(); onChange?.()
     }} />
   </article>) : <p>{t("No purchase channels have been added.")}</p>}</Resource></>
+}
+
+function WishInbox() {
+  useLanguage()
+  const inbox = useResource('/api/wishes/inbox')
+  return <section>
+    <div className="wish-heading"><h2>{t('Customer wishes')}</h2>
+      <button className="mah-button" onClick={inbox.reload}>{t('Refresh')}</button></div>
+    <p>{t('Suggest a product from your shop. The customer decides whether it fulfils their wish.')}</p>
+    <Resource resource={inbox}>{({wishes,shops,products})=>wishes.length ?
+      <div className="wish-items">{wishes.map(w=>{
+        const available=products.filter(p=>p.producer_id===w.recipient_id)
+        const budget=[w.preferred_price_min!=null && t('Minimum AED')+' '+w.preferred_price_min,
+          w.preferred_price_max!=null && t('Maximum AED')+' '+w.preferred_price_max].filter(Boolean)
+        return <article className="mah-panel" key={w.id}>
+          <small>{localized(shops.find(s=>s.id===w.recipient_id),'business_name')}</small>
+          <h3 dir="auto">{w.product_name}</h3>
+          <p dir="auto">{w.description}</p>
+          <p>{[t(w.emirate),t({either:'Either',delivery:'Delivery',physical_store:'Physical store'}[w.preferred_purchase_method]),...budget].join(' · ')}</p>
+          {available.length ? <Form label={w.suggested_product_id?'Update suggestion':'Suggest product'} action={async fields=>{
+            await api.patch('/api/wishes/'+w.id+'/suggestion',{product_id:fields.get('product_id')})
+            inbox.reload()
+            return 'Suggestion sent.'
+          }}>
+            <label>{t('Suggested product')}<select name="product_id" required defaultValue={available.some(p=>p.id===w.suggested_product_id)?w.suggested_product_id:''}>
+              <option value="" disabled>{t('Choose a product')}</option>
+              {available.map(p=><option value={p.id} key={p.id}>{localized(p,'name')}</option>)}
+            </select></label>
+          </Form> : <p>{t('Publish an available product in Products to suggest it here.')}</p>}
+        </article>
+      })}</div> : <p>{t('No active wishes have been sent to your shop yet.')}</p>}</Resource>
+  </section>
 }
 
 function Demand() {

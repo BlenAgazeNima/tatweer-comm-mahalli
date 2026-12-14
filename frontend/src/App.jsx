@@ -127,15 +127,16 @@ function ProductGrid({ products, source = 'browse' }) {
 
 function Home() {
   useLanguage()
+  const { role } = useAuth()
   const feed = useResource('/api/stories?limit=100')
-  return <Journey stories={feed.data?.stories} />
+  return <Journey customer={role === "customer"} stories={feed.data?.stories} />
 }
 
 function Explore() {
   useLanguage()
   const { role } = useAuth()
   const categories = useResource('/api/categories')
-  const [discovery, setDiscovery] = useState(false)
+  const [discovery, setDiscovery] = useState(true)
   const [filters, setFilters] = useState('')
   const [mode, setMode] = useState('catalogue')
   const [ai, setAi] = useState(null)
@@ -165,7 +166,7 @@ function Explore() {
         setAi(null)
         setMode('ai')
         try {
-          const result = await api.post('/api/search/ai', { query: fields.get('query'), consent: fields.has('consent') })
+          const result = await api.post('/api/search/ai', { query: fields.get('query'), search_mode: 'description' })
           setAi(result)
           return ''
         } catch (error) {
@@ -173,10 +174,10 @@ function Explore() {
           throw error
         }
       }}><label>{t("Describe your find")}<input required minLength={2} maxLength={500} name="query" placeholder={t("A flavour, colour, place or package…")} /></label>
-        <label className="permission"><input type="checkbox" name="consent"/>{t("Allow Google Gemini to process this description for this search. Leave unchecked for keyword matching.")}</label>
+        <small>{t("Google Gemini processes the description you submit. Leave out personal details.")}</small>
       </Form>
     </div>
-    {mode === 'ai' ? ai ? <><p>{ai.message}</p><ProductGrid products={ai.products} source="ai_search" />
+    {mode === 'ai' ? ai ? <><p>{t(ai.message)}</p><ProductGrid products={ai.products} source="ai_search" />
       {role === 'customer' && ai.suggest_wish && <p><Link to="/wishes">{t("Make a Wish")}</Link></p>}</> : <p role="status">{t("Finding matches…")}</p>
       : <Resource resource={catalogue}>{data => <><h2 className="section-title">{t("Local finds ")}<span>{data.products.length}</span></h2><ProductGrid products={data.products} source={filters ? 'search' : 'browse'} /></>}</Resource>}
   </Page>
@@ -217,9 +218,9 @@ function ProductDetail({ item, source }) {
         <ul>{item.purchase_channels?.filter(channel => safeUrl(channel.url)).map(channel => <li key={channel.id}>
           <a href={safeUrl(channel.url)} target="_blank" rel="noopener noreferrer">{channel.label}</a>
         </li>)}</ul>
-        {auth.role === 'customer' && <Form className="mah-form passport-save" label="Save to Digital Passport" action={async () => {
+        {auth.role === 'customer' && <Form className="mah-form passport-save" label="Save for later in Passport" action={async () => {
           await api.post('/api/passport', { product_id: item.id })
-          return <span className="passport-stamp">{t("Saved to Passport ")}</span>
+          return <Link to="/passport">{t("Saved. Open my Passport")}</Link>
         }}><small>{t("Producers see the total number of saves. Your personal notes stay private.")}</small></Form>}
         {!auth.user && <Link to="/signin"><Bookmark size={16} />{t(" Sign in to save")}</Link>}
       </div></div>
@@ -276,7 +277,24 @@ function Story() {
 export const optional = value => value?.trim() || null
 export const amount = value => value === '' ? null : Number(value)
 
+function RecipientPicker({resource}) {
+  return <div className="wide">
+    <label>{t('Send to a producer')}
+      <select required name="recipient_id" defaultValue="">
+        <option value="" disabled>{t('Choose a producer')}</option>
+        {resource.data?.producers.map(shop=><option key={shop.id} value={shop.id}>
+          {localized(shop,'business_name')} · {t(shop.emirate)}
+        </option>)}
+      </select>
+    </label>
+    {resource.error && <button type="button" onClick={resource.reload}>{t('Retry')}</button>}
+    {resource.data?.producers.length===0 && <p>{t('No producers are accepting wishes right now.')}</p>}
+    <small>{t('Only the selected shop sees the active request, including description, emirate, budget and purchase preference. Leave out contact details. Grouped demand reports may include your category and emirate.')}</small>
+  </div>
+}
+
 function Wishes() {
+  const recipients = useResource('/api/wishes/recipients')
   useLanguage()
   const dialog = useRef(null)
   const [selected, setSelected] = useState(null)
@@ -303,24 +321,28 @@ function Wishes() {
   const [params] = useSearchParams()
   return <div className="wish-layout"><section className="composer">
     <div className="wish-heading"><h2>{t("Make a wish")}</h2><a className="jump-wishes" href="#my-wishes">{t("View wishes ↓")}</a></div>
-    <Form className="wish-form" label="Share wish" action={async (fields, form) => {
+    <Form className="wish-form" label="Send wish" action={async (fields, form) => {
     const body = Object.fromEntries(fields)
-    const response = await api.post('/api/wishes', { ...body, category_id: optional(body.category_id), preferred_price_min: amount(body.preferred_price_min), preferred_price_max: amount(body.preferred_price_max) })
+    await api.post('/api/wishes', { ...body, category_id: optional(body.category_id), preferred_price_min: amount(body.preferred_price_min), preferred_price_max: amount(body.preferred_price_max) })
     form.reset()
     setFilter('active')
     resource.reload()
-    return <span className="wish-success"><span aria-hidden="true">✦</span>{response.message || 'Wish shared.'}</span>
+    return <span className="wish-success"><span aria-hidden="true">✦</span>{t('Sent. Check your wishes for a product suggestion.')}</span>
   }}>
-    <p className="wide">{t("Sharing saves your wish to your account. Its category and emirate can contribute to grouped demand reports for producers.")}</p>
+    <RecipientPicker resource={recipients}/>
     <label>{t("Product name")}<input ref={productField} placeholder={t("e.g. Rosewater dates")} name="product_name" defaultValue={params.get('name')?.slice(0, 150)} required minLength={2} maxLength={150} /></label>
-    <label>{t("Description")}<textarea placeholder={t("What makes it special? Include flavours, colours or size.")} name="description" maxLength={1000} /></label>
+    <label className="wide">{t("Description")}<textarea placeholder={t("What makes it special? Include flavours, colours or size.")} name="description" maxLength={1000} /></label>
     <label>{t("Category")}<select name="category_id"><option value="">{t("Optional")}</option>{categories.data?.categories.map(item => <option key={item.id} value={item.id}>{localized(item, 'name')}</option>)}</select></label>
     <label>{t("Emirate")}<select name="emirate" required defaultValue=""><option value="" disabled>{t("Choose an emirate")}</option>{emirates.map(item => <option key={item} value={item}>{t(item)}</option>)}</select></label>
     <label>{t("City")}<input name="city" maxLength={100} /></label>
     <label>{t("Minimum AED")}<input name="preferred_price_min" type="number" min="0" step=".01" /></label>
     <label>{t("Maximum AED")}<input name="preferred_price_max" type="number" min="0" step=".01" /></label>
     <label>{t("Purchase preference")}<select name="preferred_purchase_method"><option value="either">{t("Either")}</option><option value="delivery">{t("Delivery")}</option><option value="physical_store">{t("Physical store")}</option></select></label>
-  </Form></section><section className="wish-list" id="my-wishes"><h2>{t("Your wishes")}</h2>
+  </Form></section><section className="wish-list" id="my-wishes">
+    <div className="wish-heading"><h2>{t("Your wishes")}</h2>
+      <button type="button" onClick={resource.reload}>{t("Refresh")}</button>
+    </div>
+    <p>{t("Check here for suggestions from the shop. If one is right for you, mark your wish fulfilled.")}</p>
     <div className="mah-tabs" role="group" aria-label={t("Filter wishes")}>
       {Object.entries({ active: 'Active', fulfilled: 'Fulfilled', withdrawn: 'Withdrawn', all: 'All wishes' }).map(([value, label]) =>
         <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{t(label)}</button>
@@ -347,6 +369,15 @@ function Wishes() {
     <div className="wish-heading"><h3>{wish.product_name}</h3><span className={'badge '+wish.status}>{t(wish.status)}</span></div>
     <p><MapPin size={15} /> {[wish.city,wish.emirate].filter(Boolean).join(', ')}</p>{wish.description && <p>{wish.description}</p>}
     {(wish.preferred_price_min!=null || wish.preferred_price_max!=null) && <p>{t("Budget · ")}{wish.preferred_price_min!=null && 'from AED '+wish.preferred_price_min} {wish.preferred_price_max!=null && 'up to AED '+wish.preferred_price_max}</p>}
+    {wish.recipient_id ? <p>{t('Sent to')} <strong>{localized(recipients.data?.producers.find(shop=>shop.id===wish.recipient_id),'business_name') || t('Selected producer')}</strong></p>
+      : wish.status==='active' && <details><summary>{t('Unsent · Choose a producer')}</summary>
+        <Form label="Send wish" action={async fields=>{
+          await api.patch('/api/wishes/'+wish.id+'/recipient',{recipient_id:fields.get('recipient_id')})
+          resource.reload()
+        }}><RecipientPicker resource={recipients}/></Form>
+      </details>}
+    {wish.suggestion && <p>{t('Suggested product')} <Link to={'/products/'+wish.suggestion.id}>{localized(wish.suggestion,'name')} ↗</Link></p>}
+    {wish.suggested_product_id && !wish.suggestion && <p>{t('This suggestion is no longer available.')}</p>}
     <div className="wish-actions">
     {wish.status === 'active' && <Form label="Update" action={async fields => {
       await api.patch(`/api/wishes/${wish.id}/status`, { status: fields.get('status') }); resource.reload()
@@ -552,8 +583,8 @@ function Layout() {
       <Route path="/home" element={<Home />} /><Route path="/explore" element={<Explore />} />
       <Route path="/products/:id" element={<Product />} /><Route path="/producers/:id" element={<PublicProducer />} /><Route path={base} element={<Stories />} />
       <Route path={base + "/:slug"} element={<Story />} /><Route path="/account" element={<Account />} />
-      <Route path="/passport" element={<Page title="Digital Passport" intro="Revisit the makers and places behind your saved finds."><Gate roles={['customer']}><Passport /></Gate></Page>} />
-      <Route path="/wishes" element={<Page title="My wishes" intro="Tell local producers what you would like to find."><Gate roles={['customer']}><Wishes /></Gate></Page>} />
+      <Route path="/passport" element={<section className="shell pp"><Gate roles={['customer']}><Passport /></Gate></section>} />
+      <Route path="/wishes" element={<Page title="My wishes" intro="Missing something in the souk? Make a wish to tell producers what you want. A wish is a request, not an order."><Gate roles={['customer']}><Wishes /></Gate></Page>} />
       <Route path="/producer" element={<Page title="Producer dashboard" intro="Manage your store, products and purchase links."><Gate roles={['producer']}><Producer /></Gate></Page>} />
       <Route path="/admin" element={<Page title="Administration"><Gate roles={['admin']}><Admin /></Gate></Page>} />
       <Route path="*" element={<Page title="Page unavailable"><Link to="/">{t("Return home")}</Link></Page>} />

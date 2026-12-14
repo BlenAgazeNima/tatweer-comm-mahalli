@@ -154,3 +154,10 @@
 }
 @media(prefers-reduced-motion:reduce) { .festival-frame img { transition:none } }
 @media(max-width:800px) { .festival-copy p { padding-right:2.6rem } .festival-copy { text-shadow:0 1px 5px #10192c } }
+
+.journey .start-guide {display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;white-space:normal;overflow:visible;padding-block:1.5rem}
+.journey .start-guide a {background:#fffbf2;color:#542134;border:1px solid #ddcebb;border-radius:18px;padding:1.4rem;align-items:flex-start;font-weight:400;line-height:1.45}
+.start-guide svg {flex:none;margin-top:.25rem}
+.start-guide strong {display:block;font:600 1.35rem var(--serif);margin-bottom:.4rem}
+.journey .start-guide small {letter-spacing:normal;margin-top:.5rem;text-decoration:underline}
+@media(max-width:780px){.journey .start-guide {grid-template-columns:1fr;gap:.65rem}.journey .start-guide a{padding:1rem}}

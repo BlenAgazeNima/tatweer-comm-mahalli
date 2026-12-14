@@ -17,6 +17,66 @@ from app.services.search_service import extract_budget, matching_price, standard
 
 
 class MahalliSmokeTest(unittest.TestCase):
+    def test_directed_wish_access_and_match(self):
+        from unittest.mock import MagicMock
+        from app.services.auth_service import get_authenticated_client
+        user = {"role":"customer","id":"self"}
+        app.dependency_overrides[get_current_user] = lambda: user
+        self.addCleanup(app.dependency_overrides.clear)
+        db = MagicMock()
+        app.dependency_overrides[get_authenticated_client] = lambda: db
+        shop = "00000000-0000-0000-0000-000000000001"
+        product = "00000000-0000-0000-0000-000000000002"
+        wish = "00000000-0000-0000-0000-000000000003"
+        body = {"product_name":"Dates","emirate":"Dubai"}
+        path = "/api/wishes"
+        self.assertEqual(self.client.post(path,json=body).status_code,422)
+        self.assertEqual(self.client.get(path+"/inbox").status_code,403)
+        with patch("app.routers.wishes.get_admin_client",return_value=db), patch("app.routers.wishes.reachable") as reachable:
+            body["recipient_id"] = shop
+            reachable.return_value.eq.return_value.execute.return_value.data = []
+            self.assertEqual(self.client.post(path,json=body).status_code,422)
+            reachable.return_value.eq.return_value.execute.return_value.data = [{"id":shop}]
+            db.table.return_value.insert.return_value.execute.return_value.data = [body]
+            self.assertEqual(self.client.post(path,json=body).status_code,201)
+            user["role"] = "producer"
+            table = db.table.return_value
+            table.select.return_value.in_.return_value.eq.return_value.order.return_value.execute.return_value.data = []
+            table.select.return_value.in_.return_value.eq.return_value.eq.return_value.order.return_value.execute.return_value.data = []
+            self.assertEqual(self.client.get(path+"/inbox").status_code,200)
+            reachable.return_value.eq.assert_called_with("owner_id","self")
+            columns = table.select.call_args_list[-2].args[0].split(",")
+            self.assertTrue({"user_id","email","city"}.isdisjoint(columns))
+            table.select.return_value.in_.assert_called_with("producer_id",[shop])
+            matches = table.select.return_value.eq.return_value.in_.return_value.eq.return_value.eq.return_value.execute.return_value
+            matches.data = [{"producer_id":shop}]
+            update = table.update.return_value.eq.return_value
+            rows = update.eq.return_value.eq.return_value.execute.return_value
+            rows.data = []
+            endpoint = path+"/"+wish+"/suggestion"
+            self.assertEqual(self.client.patch(endpoint,json={"product_id":product}).status_code,404)
+            update.eq.assert_called_with("recipient_id",shop)
+            rows.data = [{"id":wish}]
+            self.assertEqual(self.client.patch(endpoint,json={"product_id":product}).status_code,200)
+
+    def test_passport_private_updates(self):
+        from unittest.mock import MagicMock
+        from app.services.auth_service import get_authenticated_client
+        db = MagicMock()
+        app.dependency_overrides[get_current_user] = lambda: {"id":"self","role":"customer"}
+        app.dependency_overrides[get_authenticated_client] = lambda: db
+        self.addCleanup(app.dependency_overrides.clear)
+        path = "/api/passport/00000000-0000-0000-0000-000000000001"
+        update = db.table.return_value.update
+        update.return_value.eq.return_value.eq.return_value.execute.return_value.data = [{"experience":"tried"}]
+        self.assertEqual(self.client.patch(path,json={"experience":"tried"}).status_code,200)
+        update.assert_called_once_with({"experience":"tried"})
+        update.return_value.eq.assert_called_once_with("user_id","self")
+        for invalid in [{"user_id":"other"},{"experience":"verified"},{"discovered_on":"2999-12-31"}]:
+            self.assertEqual(self.client.patch(path,json=invalid).status_code,422)
+        self.assertEqual(self.client.put("/api/passport/cover",json={"display_name":"  A  "}).status_code,200)
+        db.table.return_value.upsert.assert_called_once_with({"user_id":"self","display_name":"A"},on_conflict="user_id")
+
     def test_self_deletion_requires_matching_identity(self):
         user = {"role": "customer", "email": "demo@example.com", "id": "self"}
         app.dependency_overrides[get_current_user] = lambda: user
@@ -343,6 +403,10 @@ class MahalliSmokeTest(unittest.TestCase):
             result = self.client.post("/api/search/ai", json={"query": "Sample"})
             self.assertEqual(result.json()["total"], 1)
             external.assert_not_called()
+            external.side_effect = RuntimeError("offline")
+            result = self.client.post("/api/search/ai", json={"query":"Sample","search_mode":"description"})
+            external.assert_called_once()
+            self.assertTrue(result.json()["fallback"])
         for event in ("view", "click"):
             self.assertEqual(self.client.post("/api/analytics/" + event, json={}).status_code, 404)
 

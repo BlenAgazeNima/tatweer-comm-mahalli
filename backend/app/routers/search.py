@@ -1,3 +1,4 @@
+from typing import Literal
 import logging
 
 from fastapi import APIRouter, Query, HTTPException
@@ -15,6 +16,7 @@ logger = logging.getLogger(__name__)
 class SearchRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     query: str = Field(min_length=2, max_length=500)
+    search_mode: Literal["description"] | None = None
     consent: bool = Field(default=False, strict=True)
 
 
@@ -32,7 +34,7 @@ def ai_search(request: SearchRequest):
                 "message": "No listed products meet the available search criteria."}
 
     keyword_hits = standard_search(query, catalogue)
-    if not request.consent:
+    if not request.consent and request.search_mode != "description":
         return {"query": query, "search_type": "standard", "fallback": False,
                 "products": keyword_hits, "total": len(keyword_hits),
                 "exact_match": False, "suggest_wish": not keyword_hits,

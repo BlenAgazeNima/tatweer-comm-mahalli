@@ -4,6 +4,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.services.catalogue import PUBLIC_PRODUCT, public_products
+from app.services.admin_service import get_admin_client
 from supabase import Client
 from postgrest.exceptions import APIError
 from app.services.auth_service import (
@@ -29,7 +30,11 @@ Emirate = Literal[
 ]
 
 
-class CreateWishRequest(BaseModel):
+class Recipient(BaseModel):
+    recipient_id: UUID
+
+
+class CreateWishRequest(Recipient):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True, allow_inf_nan=False)
 
     product_name: str = Field(
@@ -98,6 +103,77 @@ class UpdateWishStatusRequest(BaseModel):
     ]
 
 
+def reachable(client):
+    return (client.table("producers").select("id,business_name,business_name_ar,emirate")
+            .eq("status", "approved").neq("listing_type", "demo").not_.is_("owner_id", "null"))
+
+
+def require_recipient(recipient_id):
+    if not reachable(get_admin_client()).eq("id", str(recipient_id)).execute().data:
+        raise HTTPException(422, "Choose an approved producer accepting wishes.")
+
+
+@router.get("/recipients")
+def recipients(user: dict = Depends(require_roles("customer"))):
+    return {"producers": reachable(get_admin_client()).order("business_name").execute().data}
+
+
+@router.patch("/{wish_id}/recipient")
+def address_wish(wish_id: UUID, request: Recipient, user: dict = Depends(require_roles("customer"))):
+    require_recipient(request.recipient_id)
+    rows = (get_admin_client().table("wishes")
+            .update({"recipient_id": str(request.recipient_id), "suggested_product_id": None})
+            .eq("id", str(wish_id)).eq("user_id", user["id"]).eq("status", "active")
+            .is_("recipient_id", "null").execute().data)
+    if not rows:
+        raise HTTPException(404, "Unsent active wish not found.")
+    return {"sent": True}
+
+
+def owned_shops(client, user):
+    return reachable(client).eq("owner_id", user["id"]).execute().data
+
+
+@router.get("/inbox")
+def inbox(user: dict = Depends(require_roles("producer"))):
+    client = get_admin_client()
+    shops = owned_shops(client, user)
+    if not shops:
+        raise HTTPException(403, "Approved business required.")
+    ids = [shop["id"] for shop in shops]
+    # Never return account IDs, contact details or city to the producer.
+    rows = (client.table("wishes").select(
+        "id,recipient_id,product_name,description,emirate,preferred_price_min,preferred_price_max,"
+        "preferred_purchase_method,suggested_product_id,created_at")
+        .in_("recipient_id", ids).eq("status", "active").order("created_at", desc=True).execute().data)
+    products = (client.table("products").select("id,name,name_ar,producer_id")
+                .in_("producer_id", ids).eq("status", "published").eq("is_available", True)
+                .order("name").execute().data)
+    return {"wishes": rows, "products": products, "shops": shops}
+
+
+class Suggestion(BaseModel):
+    product_id: UUID
+
+
+@router.patch("/{wish_id}/suggestion")
+def suggest(wish_id: UUID, request: Suggestion, user: dict = Depends(require_roles("producer"))):
+    client = get_admin_client()
+    ids = [shop["id"] for shop in owned_shops(client, user)]
+    if not ids:
+        raise HTTPException(403, "Approved business required.")
+    product = (client.table("products").select("producer_id").eq("id", str(request.product_id))
+               .in_("producer_id", ids).eq("status", "published").eq("is_available", True).execute().data)
+    if not product:
+        raise HTTPException(404, "Available product not found.")
+    rows = (client.table("wishes").update({"suggested_product_id": str(request.product_id)})
+            .eq("id", str(wish_id)).eq("recipient_id", product[0]["producer_id"])
+            .eq("status", "active").execute().data)
+    if not rows:
+        raise HTTPException(404, "Active wish not found.")
+    return {"sent": True}
+
+
 # Retrieve customer's wishes
 
 @router.get("")
@@ -114,6 +190,13 @@ def get_my_wishes(
         .execute()
     )
 
+    ids = [row["suggested_product_id"] for row in response.data if row.get("suggested_product_id")]
+    if ids:
+        matches = (public_products(client.table("products").select(PUBLIC_PRODUCT))
+                   .in_("id", ids).eq("is_available", True).execute().data)
+        lookup = {(p["id"], p["producer_id"]): p for p in matches}
+        for row in response.data:
+            row["suggestion"] = lookup.get((row.get("suggested_product_id"), row["recipient_id"]))
     return {
         "total": len(response.data),
         "wishes": response.data
@@ -129,6 +212,7 @@ def create_wish(
     client: Client = Depends(get_authenticated_client)
 ):
 
+    require_recipient(request.recipient_id)
     if request.category_id:
 
         category = (
@@ -160,6 +244,8 @@ def create_wish(
                 detail="Product not found."
             )
 
+        if product.data[0]["producer_id"] != str(request.recipient_id):
+            raise HTTPException(422, "Product belongs to a different producer.")
         product_category = product.data[0]["category_id"]
 
         if (
