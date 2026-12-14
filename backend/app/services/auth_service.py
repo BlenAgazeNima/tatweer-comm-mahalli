@@ -76,6 +76,7 @@ def get_current_user(
     return {
         "id": str(user.id),
         "email": user.email,
+        "email_verified": bool(user.email_confirmed_at),
         "full_name": profile["full_name"],
         "role": profile["role"],
         "emirate": profile["emirate"]

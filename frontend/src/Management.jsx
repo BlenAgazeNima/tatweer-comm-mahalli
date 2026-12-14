@@ -14,28 +14,36 @@ const csv = value => value.split(',').map(item => item.trim()).filter(Boolean)
 export function ApplicationForm() {
   useLanguage()
   const auth = useAuth()
-  const [confirmation, setConfirmation] = useState(false)
+  const [sent, setSent] = useState('')
+  const verified = !!auth.user?.email_confirmed_at
+  if (!verified) return <section className="verify-producer">
+    <h1>{t(sent || auth.user ? 'Check your email' : 'Verify your email')}</h1>
+    {sent || auth.user ? <div className="mah-panel" role="status">
+      <p>{t('Open the link sent to ')}<strong dir="ltr">{sent || auth.user.email}</strong>{t(' to continue your producer application.')}</p>
+      <p>{t('You can open it on another device. Check your spam folder if it is missing.')}</p>
+      {!auth.user && <button type="button" onClick={()=>setSent('')}>{t('Use a different email')}</button>}
+    </div> : <>
+      <p>{t('We will email you a link. Verify your address before entering your business details.')}</p>
+      <Form className="mah-panel business-form" label="Send verification link" action={async fields=>{
+        const email = fields.get('email').trim()
+        await auth.verifyProducerEmail(email)
+        setSent(email)
+        return ''
+      }}>
+        <label className="wide">{t('Email')}<input name="email" type="email" autoComplete="email" required/></label>
+      </Form>
+    </>}
+  </section>
+  const needsPassword = auth.user.user_metadata?.producer_setup === true
   return <>
-    {confirmation && !auth.user && <section className="mah-panel" role="status">
-      <h2 tabIndex={-1} ref={node=>{node?.focus()}}>{t("Check your email")}</h2>
-      <p>{t("Open your confirmation link, then return to this tab to review and submit your business details. Keep this tab open to save your place.")}</p>
-      <a href="/signin" target="_blank" rel="noopener noreferrer">{t("Sign in after verification")}</a>
-      <button className="toggle" onClick={()=>setConfirmation(false)}>{t("Use a different email")}</button>
-    </section>}
-    <div hidden={confirmation && !auth.user}>
-    <Form className="mah-panel business-form" label={auth.user ? 'Submit application' : 'Create account and continue'} action={async (fields, form) => {
+    <h1>{t('Tell us about your business')}</h1>
+    <p>{t('Verified email')} · <bdi>{auth.user.email}</bdi></p>
+    <p>{t('Submit your application for review. Once approved, you can list products and share heritage stories.')}</p>
+    <Form className="mah-panel business-form" label="Submit application" action={async fields => {
     const storeLinks = readLinks(fields)
-    const { email, password, ...body } = Object.fromEntries(fields)
-    if (!auth.user) {
-      const result = await auth.signUp(email, password)
-      if (!result.session) {
-        form.elements.password.value = ''
-        setConfirmation(true)
-      }
-      return ''
-    }
+    const { password, permission, ...body } = Object.fromEntries(fields)
     if (auth.role !== 'customer') throw new Error('Wait for your account to finish loading.')
-    delete body.permission
+    if (needsPassword) await auth.setProducerPassword(password)
     const response = await api.post('/api/producer/register', body)
     try { await saveLinks(storeLinks) }
     catch { sessionStorage.setItem("storeLinkError","1") }
@@ -54,13 +62,9 @@ export function ApplicationForm() {
     <label>{t("Contact phone")}<input name="contact_phone" type="tel" maxLength={30} /></label>
     <label>{t("Registration number")}<input name="business_registration_number" maxLength={100} /></label>
     <label className="wide">{t("Additional information")}<textarea name="additional_information" maxLength={2000} /></label>
-    {!auth.user ? <>
-      <h2>{t("Account details")}</h2>
-      <label>{t("Email")}<input type="email" name="email" autoComplete="email" required /></label>
-      <label>{t("Password")}<input type="password" name="password" required minLength={8} autoComplete="new-password" placeholder={t("At least 8 characters")} /></label>
-      <p className="wide">{t("Only your email and password are used to create your account. Your business details stay in this tab until you submit them.")}</p>
-    </> : <label className="permission wide"><input type="checkbox" name="permission" required/>{t("I agree to share these details with Mahalli for review and publish my business profile if approved.")}</label>}
-    </Form></div>
+    {needsPassword && <label className="wide">{t('Create a password for future sign-ins')}<input name="password" type="password" required minLength={8} autoComplete="new-password" placeholder={t('At least 8 characters')}/></label>}
+    <label className="permission wide"><input type="checkbox" name="permission" required/>{t("I agree to share these details with Mahalli for review and publish my business profile if approved.")}</label>
+    </Form>
   </>
 }
 
@@ -74,7 +78,7 @@ export function Producer() {
     <section className="business-intro"><div>
       <small>{[data.business.city,data.business.emirate].filter(Boolean).join(' · ') || 'Business profile'}</small>
       <h2>{data.business.business_name}</h2><p>{t("Business approval")}</p><span className="badge">{t(data.business.status)}</span>
-    </div>{canPublish(data.business) && <Link to="/producer/stories#publish">{t("Share a heritage story ↗")}</Link>}</section>
+    </div>{canPublish(data.business) && <Link className="mah-button" to="/producer/stories#publish">{t("Share a heritage story ↗")}</Link>}</section>
     {data.business.status === 'approved' && data.business.listing_type !== 'demo'
       ? <ApprovedWorkspace overview={data} onChange={overview.reload} />
       : <>
@@ -97,12 +101,12 @@ export function StoryComposer({ onPublish }) {
   useLanguage()
   const overview = useResource('/api/dashboard/overview')
   return <Resource resource={overview}>{({ business }) => canPublish(business) ?
-    <details open className="mah-panel" id="publish" ref={element=>{
+    <section className="mah-panel story-compose" id="publish" ref={element=>{
       if (element && window.location.hash === '#publish' && !element.dataset.reached) {
         element.dataset.reached = 'true'
         element.scrollIntoView()
       }
-    }}><summary>{t("Share a heritage story")}</summary>
+    }}><h2>{t("Share a heritage story")}</h2>
       <p>{t("Your story will be public under ")}{business.business_name}.</p>
       <Form className="business-form" label="Publish story" action={async (fields, form) => {
         const { file, ...story } = Object.fromEntries(fields)
@@ -118,7 +122,11 @@ export function StoryComposer({ onPublish }) {
         <label className="wide">{t("Short introduction")}<textarea name="summary" required minLength={10}/></label>
         <label className="wide">{t("Story")}<textarea rows={8} name="content" placeholder={t("Share a tradition, recipe or craft passed down in your community.")} required minLength={30}/></label>
       </Form>
-    </details> : <p>{t("Story publishing is unavailable for this business status.")}</p>}</Resource>
+    </section> : <section className="mah-panel">
+      <h2>{t("Share a heritage story")}</h2>
+      <p>{t(business.listing_type === 'demo' ? 'Demo accounts cannot publish stories.' : business.status === 'pending' ? 'You can publish stories once an admin approves your business.' : 'Story publishing is unavailable for this business status.')}</p>
+      <Link to="/producer">{t('Business approval')}</Link>
+    </section>}</Resource>
 }
 
 function ApplicationStatus() {

@@ -106,8 +106,11 @@ class MahalliSmokeTest(unittest.TestCase):
             self.enterContext(patch(f"app.routers.{module}.get_admin_client", return_value=db))
         self.enterContext(patch("app.routers.products.supabase", db))
         api = self.client
-        result = api.post("/api/producer/register", json=dict(business_name="Example", contact_name="Owner",
-                          description="Presentation only", city="Liwa", emirate="Abu Dhabi"))
+        details = dict(business_name="Example", contact_name="Owner",
+                       description="Presentation only", city="Liwa", emirate="Abu Dhabi")
+        self.assertEqual(api.post("/api/producer/register", json=details).status_code, 403)
+        user["email_verified"] = True
+        result = api.post("/api/producer/register", json=details)
         self.assertEqual(result.status_code, 201, result.text)
         user["role"] = "producer"
         result = api.post("/api/producer/products", json=dict(name="Nivea", category_id=category,

@@ -5,6 +5,8 @@ const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 
 // A recovery link must never reuse a browser's existing signed-in account.
 export const resetting = window.location.pathname.replace(/\/$/, '') === '/reset-password'
+// Capture the return type before the auth client clears the fragment.
+export const producerEmailReturn = new URLSearchParams(window.location.hash.slice(1)).get('type') === 'magiclink'
 export const recoveryLink = resetting && new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery'
 export const supabase = url && key ? createClient(url, key, resetting ? {
   auth: { persistSession: false, autoRefreshToken: false, storageKey: 'mahalli-recovery' }

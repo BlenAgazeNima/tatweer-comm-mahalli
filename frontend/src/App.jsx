@@ -8,7 +8,7 @@ import { BrowserRouter, Navigate, useLocation, Link, NavLink, Route, Routes, use
 import { ArrowRight, Bookmark, Search, Store, ShoppingBag, ArrowLeft, MapPin, Eye, EyeOff } from 'lucide-react'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { api, apiRequest } from './services/api'
-import { resetting } from './services/supabase'
+import { resetting, producerEmailReturn } from './services/supabase'
 import { Recovery } from './Recovery'
 
 const Passport = lazy(() => import('./Passport').then(module => ({default:module.Passport})))
@@ -512,14 +512,11 @@ function Layout() {
   const { pathname, search, hash } = useLocation()
   useEffect(() => { window.scrollTo(0,0) }, [pathname])
   if (pathname === '/forgot-password') return <Recovery/>
-  if (pathname === '/apply' && !auth.loading && !auth.profileError) {
+  if (pathname === '/apply' && !auth.loading && !auth.profileError && (!auth.user || auth.profile)) {
     if (auth.role && auth.role !== 'customer') return <Navigate replace to="/" />
     return <main className="shell application">
       <Link className="back" to={auth.user ? '/account' : '/signin?as=producer'}><ArrowLeft size={17}/> {t(auth.user ? 'Account' : 'Already registered? Sign in')}</Link>
       <Language/>
-      <h1>{t("Tell us about your business")}</h1>
-      <p>{t("Submit your application for review. Once approved, you can list products and share heritage stories.")}</p>
-      <ol className="steps"><li>{t("Business profile")}</li><li>{t("Contact details")}</li><li>{t("Submit for review")}</li></ol>
       <ApplicationForm />
     </main>
   }
@@ -531,6 +528,7 @@ function Layout() {
   const home = auth.role === 'producer' ? '/producer' : auth.role === 'admin' ? '/admin' : '/home'
   if (/^\/admin\/login\/?$/i.test(pathname)) return <Entrance key="admin" admin/>
   if (/^\/admin\/?$/i.test(pathname) && auth.role !== 'admin') return <Navigate replace to="/admin/login"/>
+  if (pathname === '/' && auth.role === 'customer' && (producerEmailReturn || auth.user.user_metadata?.producer_setup === true)) return <Navigate replace to="/apply"/>
   if (pathname === '/') return <Navigate replace to={auth.user ? home : '/welcome'}/>
   if (pathname === '/welcome' || pathname === '/signin') return <Entrance key={pathname} welcome={pathname === '/welcome'}/>
   const producer = auth.role === 'producer'

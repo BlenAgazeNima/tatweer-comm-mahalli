@@ -75,7 +75,7 @@ This project expects the original Mahalli Supabase schema. The source snapshot d
 
 ## From application to storefront
 
-1. A customer signs up and verifies their email. A maker starts at `/apply`, confirms the email if necessary, returns to the form and submits the business details with consent. Email confirmation alone does not submit an application.
+1. A customer signs up and verifies their email. A maker enters an email at `/apply` and opens the verification link. The verified customer then completes the business profile, sets a password for a new account and submits with consent. Existing verified customers can go straight to the form. Email confirmation alone does not submit an application.
 2. In `/producer`, pending applicants can prepare drafts and HTTPS purchase channels. Choose all products for a website or Instagram profile. Choose a specific draft for a direct Noon or Amazon listing. The producer supplies each link. Mahalli does not guess product matches or process checkout.
 3. A trusted admin opens `/admin/login` and reviews the **business** under Applications. The queue refreshes on focus and every 30 seconds. Product drafts never appear in this queue. A demo account without a submitted application cannot be approved.
 4. After approval, refresh the dashboard and open Products. Select Publish product on a saved draft. At least one active HTTPS channel must apply. A draft can be deleted into the archive and restored. The producer can now publish stories at `/producer/stories`. Archiving a product removes it from public discovery.

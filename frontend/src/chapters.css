@@ -328,3 +328,7 @@ html[dir=rtl] :is(.lucide-arrow-left,.lucide-arrow-right) { transform:scaleX(-1)
   .listing-actions button { width:100% }
   .sales-row label { flex-basis:100% !important }
 }
+
+.verify-producer { max-width:34rem; margin:clamp(2rem,10vh,7rem) auto; overflow-wrap:anywhere }
+.story-compose { scroll-margin-top:11rem }
+.business-intro a.mah-button { text-decoration:none }

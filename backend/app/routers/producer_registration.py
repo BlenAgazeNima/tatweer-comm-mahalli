@@ -90,6 +90,9 @@ def register_producer(
 
     client = get_admin_client()
 
+    if not user.get("email_verified"):
+        raise HTTPException(403, "Verify your email before applying.")
+
     if not user.get("email"):
         raise HTTPException(
             status_code=400,

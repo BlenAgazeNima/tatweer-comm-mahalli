@@ -98,6 +98,25 @@ export function AuthProvider({ children }) {
       }))
   }
 
+  async function verifyProducerEmail(email) {
+    if (!supabase) throw new Error('Configure Supabase to create accounts.')
+    return requestAuthEmail(() => supabase.auth.signInWithOtp({
+      email: email.trim(),
+      options: {
+        emailRedirectTo: window.location.origin + '/',
+        // A navigation hint only. Roles and approval come from the API.
+        data: { producer_setup: true }
+      }
+    }))
+  }
+
+  async function setProducerPassword(password) {
+    const { error } = await supabase.auth.updateUser({
+      password, data: { producer_setup: null }
+    })
+    if (error) throw error
+  }
+
   async function signOut(localOnly = false) {
     const { error } = await supabase.auth.signOut(localOnly === true ? {scope:'local'} : undefined)
 
@@ -117,6 +136,8 @@ export function AuthProvider({ children }) {
         profileError,
         signIn,
         signUp,
+        verifyProducerEmail,
+        setProducerPassword,
         signOut,
         refreshProfile
       }}
