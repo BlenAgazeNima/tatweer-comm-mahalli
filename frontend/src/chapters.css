@@ -267,6 +267,14 @@
 }
 
 .brand { display:inline-flex; align-items:center; gap:.36em; direction:ltr }
+.journey .dunes h1 { max-width:100%; text-wrap:balance; min-width:0 }
+.journey .dunes h1 em { display:block }
+.journey .dunes h1:lang(ar) { line-height:1.22; font-family:Tahoma,Arial,sans-serif; letter-spacing:normal }
+.journey :lang(ar) em { font-style:normal }
+.journey .dunes h1:lang(en) { font-size:clamp(2rem,6.65vw,6.3rem) }
+@media(max-width:740px){
+  .journey .dunes h1:lang(en) { font-size:clamp(2rem,12.4vw,5rem) }
+}
 .brand::before { content:""; width:1.14em; height:1.14em; background:url('/mahalli.svg') center/contain no-repeat }
 .language-switch { background:#fff6e6; color:#572038; border:1px solid #d2bda9; border-radius:2rem; min-height:40px; padding:.3rem .85rem; cursor:pointer; font:600 1rem/1.4 system-ui }
 .landscape { position:relative }

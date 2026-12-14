@@ -68,7 +68,7 @@ function PhotoTrail({ stories = [] }) {
 }
 
 export function Journey({ stories }) {
-  useLanguage()
+  const arabic = useLanguage()
   const page = useRef(null)
   useEffect(()=>{
     const root = page.current
@@ -107,7 +107,9 @@ export function Journey({ stories }) {
       <div className="shell">
         <small>{t("Liwa · Al Dhafra ")}</small>
         <figure className="liwa"><img src={photo('VaqwgedQ9XM')} alt={t("Walking with a camel across the Liwa dunes")}/></figure>
-        <h1>{t("Rooted in")}<br/>{t("the ")}<em>{t("Emirates.")}</em></h1>
+        <h1 key={arabic ? 'ar' : 'en'} lang={arabic ? 'ar' : 'en'} translate="no">
+          {arabic ? <>جذورنا في <em>الإمارات</em></> : <>Rooted in the <em>Emirates.</em></>}
+        </h1>
         <p>{t("Discover local products and the people who keep Emirati traditions alive.")}</p>
         <Link to="/explore">{t("Explore the souk ")}<ArrowRight size={19}/></Link>
       </div>
