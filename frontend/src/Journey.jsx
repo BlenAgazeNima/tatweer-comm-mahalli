@@ -126,8 +126,8 @@ export function Journey({ stories, customer }) {
     <section id="market"><div className="shell market-inner">
       <div className="market-pair"><img src="/emirates/J614-rcvcXw.jpg" alt={t("Spices and dried flowers at Al Seef")}/><img src={photo('9FZqVGWtlXU')} alt={t("A man greeting his camel in Liwa")}/></div>
       <div><small>{t("Abu Dhabi ")}</small>
-        <h2>{t("From Liwa")}<br/><em>{t("to Al Sila.")}</em></h2>
-        <p>{t("Start with dates from Liwa or honey from Al Sila. Save a favourite in your Passport to find the producer again when you get home.")}</p>
+        <h2>{t("From the heart of")} <br/><em>{t("Al Dhafra.")}</em></h2>
+        <p>{t("Explore local dates and honey. Save a favourite in your Passport to find the producer again when you get home.")}</p>
         <Link to="/explore">{t("Browse local products ")}<ArrowRight size={18}/></Link>
       </div>
     </div></section>
