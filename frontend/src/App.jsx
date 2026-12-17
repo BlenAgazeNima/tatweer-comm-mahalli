@@ -111,6 +111,12 @@ export function priceLabel(product) {
   return prices.length ? `${t("From")} ${money(Math.min(...prices), product.currency)}` : money(product.price, product.currency)
 }
 
+const dhafraPlaces = new Set(['liwa','al sila','al silaa','madinat zayed','ghayathi','ruwais','al ruwais','delma','dalma','al mirfa','mirfa','al dhafra','ليوا','السلع','مدينة زايد','غياثي','الرويس','دلما','المرفأ','الظفرة'])
+function regionalRank(item) {
+  const shop = item.producers
+  return shop?.emirate === 'Abu Dhabi' && dhafraPlaces.has(shop.city?.trim().toLowerCase()) ? 0 : 1
+}
+
 function ProductGrid({ products, source = 'browse' }) {
   useLanguage()
   if (!products.length) return <p>{t("No products match these criteria.")}</p>
@@ -119,7 +125,7 @@ function ProductGrid({ products, source = 'browse' }) {
       <ProductPhoto product={product} eager={index<3}/>
       <div className="mah-card-body"><small>{localized(product.categories, 'name')}</small><h2>{localized(product, 'name')}</h2>
 
-        <p>{product.producers?.business_name} {product.producers?.emirate && `· ${t(product.producers.emirate)}`}</p>
+        <p>{[localized(product.producers,'business_name'),t(product.producers?.city || product.producers?.emirate)].filter(Boolean).join(' · ')}</p>
         <strong>{t(priceLabel(product))}</strong></div>
     </Link>
   </article>)}</div>
@@ -141,7 +147,7 @@ function Explore() {
   const [mode, setMode] = useState('catalogue')
   const [ai, setAi] = useState(null)
   const catalogue = useResource(`/api/search/standard?${filters}`)
-  return <Page title="Explore the catalogue" intro="Browse by category, emirate or price, or describe what you remember.">
+  return <Page title="Explore the catalogue" intro="Start in Al Dhafra or browse across the UAE. Describe a taste, a package or a stall you remember from Liwa.">
     <div className="mah-tabs" role="group" aria-label={t("Search method")}>
       <button aria-pressed={!discovery} onClick={()=>{setDiscovery(false); setMode('catalogue')}}><ShoppingBag size={17}/>{t("Browse the souk")}</button>
       <button aria-pressed={discovery} onClick={()=>{setDiscovery(true); if(ai) setMode('ai')}}><Search size={17}/>{t("Search by memory")}</button>
@@ -179,7 +185,7 @@ function Explore() {
     </div>
     {mode === 'ai' ? ai ? <><p>{t(ai.message)}</p><ProductGrid products={ai.products} source="ai_search" />
       {role === 'customer' && ai.suggest_wish && <p><Link to="/wishes">{t("Make a Wish")}</Link></p>}</> : <p role="status">{t("Finding matches…")}</p>
-      : <Resource resource={catalogue}>{data => <><h2 className="section-title">{t("Local finds ")}<span>{data.products.length}</span></h2><ProductGrid products={data.products} source={filters ? 'search' : 'browse'} /></>}</Resource>}
+      : <Resource resource={catalogue}>{data => <><h2 className="section-title">{t("Local finds ")}<span>{data.products.length}</span></h2><ProductGrid products={filters ? data.products : [...data.products].sort((a,b)=>regionalRank(a)-regionalRank(b))} source={filters ? 'search' : 'browse'} /></>}</Resource>}
   </Page>
 }
 
@@ -196,7 +202,7 @@ function ProductDetail({ item, source }) {
   const auth = useAuth()
   const seller = sellerFor(item)
 
-  return <Page title={localized(item,'name')} intro={item.producers?.business_name}>
+  return <Page title={localized(item,'name')} intro={localized(item.producers,'business_name')}>
     <Link className="return-link" to={source==='passport'?'/passport':'/explore'}><ArrowLeft size={17}/>{t(source==='passport'?'Back to Passport':'Back to catalogue')}</Link>
     <div className="mah-detail">
       <ProductPhoto product={item} eager/>
@@ -209,7 +215,7 @@ function ProductDetail({ item, source }) {
         {!!item.ingredients?.length && <p>{t("Ingredients · ")}{item.ingredients.join(', ')}</p>}
         {!!item.flavors?.length && <p>{t("Flavours · ")}{item.flavors.join(', ')}</p>}
         {item.cultural_significance && <aside className="origin"><h2>{t("Behind the craft")}</h2><p>{item.cultural_significance}</p></aside>}
-        {item.producers?.id && <Link className="maker-link" to={'/producers/' + item.producers.id}><Store size={20}/>{t("Meet ")}{item.producers.business_name} <ArrowRight size={17}/></Link>}
+        {item.producers?.id && <Link className="maker-link" to={'/producers/' + item.producers.id}><Store size={20}/>{t("Meet ")}{localized(item.producers,'business_name')} <ArrowRight size={17}/></Link>}
         {item.product_variants?.filter(variant => variant.is_active !== false).map(variant => <p key={variant.id}>{variant.variant_name} · {money(variant.price, item.currency)}{variant.is_available === false && ' · Unavailable'}</p>)}
         {item.story_slug && <Link to={"/customer/stories/"+item.story_slug}>{t("Read the product story")}</Link>}
         <h2>{t("Where to buy")}</h2>
@@ -231,7 +237,8 @@ function PublicProducer() {
   useLanguage()
   const { id } = useParams()
   const resource = useResource('/api/producers/' + encodeURIComponent(id))
-  return <Resource resource={resource}>{producer => <Page title={producer.business_name} intro={producer.description}>
+  return <Resource resource={resource}>{producer => <Page title={localized(producer,'business_name')} intro={producer.description}>
+    {producer.listing_type==='curated' && <p>{t('Mahalli compiled this listing from public sources. The producer does not manage this page.')}</p>}
 
     <p className="maker-location"><MapPin size={18}/> {[producer.city, producer.emirate].filter(Boolean).join(' · ')}</p>
     <div className="mah-tabs">{producer.store_links?.filter(link=>safeUrl(link.url)).map(link=><a className="mah-button" key={link.id} href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a>)}</div>
@@ -246,7 +253,7 @@ function Stories() {
   useLanguage()
   const { role } = useAuth()
   const resource = useResource('/api/stories')
-  return <Page title="Our heritage" intro="Stories of the people and places behind Emirati craft.">
+  return <Page title="Our heritage" intro="Explore stories from Al Dhafra and across the Emirates, or share a memory of your own.">
     {role === 'producer' && <StoryComposer onPublish={resource.reload} />}
     {role === 'customer' && <ShareMemory/>}
     <Resource resource={resource}>{data => data.stories.length ? <><h2 className="section-title">{t("Community stories")}</h2><div className="mah-grid stories-grid">{data.stories.map(story => <article className="mah-card" key={story.id}><Link to={storyBase(role) + "/" + encodeURIComponent(story.slug)}>
@@ -279,6 +286,7 @@ export const amount = value => value === '' ? null : Number(value)
 
 function RecipientPicker({resource}) {
   return <div className="wide">
+    <p>{t('Only participating shops receive wishes. Demo shops are run by the Mahalli team for practice requests.')}</p>
     <label>{t('Send to a producer')}
       <select required name="recipient_id" defaultValue="">
         <option value="" disabled>{t('Choose a producer')}</option>
@@ -439,7 +447,7 @@ function Entrance({ welcome, admin = false }) {
       {welcome ? <>
         <small>{t("Welcome to Mahalli")}</small>
         <h1>{t("Find your way in.")}</h1>
-        <p>{t("Discover the Emirates through the people who make, grow and craft local goods.")}</p>
+        <p>{t("Discover Al Dhafra through its growers, artisans and family businesses. Find them again after the festival.")}</p>
         <Link className="choice" to="/signin"><ShoppingBag/><span><strong>{t("Customer")}</strong>{t("Explore products and save favourites")}</span><ArrowRight/></Link>
         <Link className="choice" to="/signin?as=producer"><Store/><span><strong>{t("Producer")}</strong>{t("List products or apply to sell")}</span><ArrowRight/></Link>
         <Link className="guest" to="/home">{t("Continue as a guest ")}<ArrowRight size={17}/></Link>

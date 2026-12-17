@@ -111,7 +111,7 @@ function Journal({data,refresh,fallback}) {
     <div className="pp-book">
       <Cover name={data.display_name} fallback={fallback} refresh={refresh}/>
       <section className="pp-leaf">
-        <p><Bookmark size={20}/> {t('Save finds here to buy later. Keep a private memory and come back to the producer whenever you like.')}</p>
+        <p><Bookmark size={20}/> {t('Save finds from Al Dhafra and across the UAE to buy later. Add a private memory and return to the maker anytime.')}</p>
         <dl>{[[entries.length,'Saved finds'],[regions.length,'Emirates'],[categories.length,'Heritage categories']].map(([n,label])=>
           <div key={label}><dt>{t(label)}</dt><dd>{n}</dd></div>)}</dl>
         <h2>{t('Heritage stamps')}</h2>

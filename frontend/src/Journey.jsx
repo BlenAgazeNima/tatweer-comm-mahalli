@@ -108,9 +108,9 @@ export function Journey({ stories, customer }) {
         <small>{t("Liwa · Al Dhafra ")}</small>
         <figure className="liwa"><img src={photo('VaqwgedQ9XM')} alt={t("Walking with a camel across the Liwa dunes")}/></figure>
         <h1 key={arabic ? 'ar' : 'en'} lang={arabic ? 'ar' : 'en'} translate="no">
-          {arabic ? <>جذورنا في <em>الإمارات</em></> : <>Rooted in the <em>Emirates.</em></>}
+          {arabic ? <>جذورنا في <em>الظفرة</em></> : <>Rooted in <em>Al Dhafra.</em></>}
         </h1>
-        <p>{t("Discover local products and the people who keep Emirati traditions alive.")}</p>
+        <p>{t("Find the products you loved in Liwa and reconnect with their makers long after the festival.")}</p>
         <Link to="/explore">{t("Explore the souk ")}<ArrowRight size={19}/></Link>
       </div>
     </section>
@@ -126,8 +126,8 @@ export function Journey({ stories, customer }) {
     <section id="market"><div className="shell market-inner">
       <div className="market-pair"><img src="/emirates/J614-rcvcXw.jpg" alt={t("Spices and dried flowers at Al Seef")}/><img src={photo('9FZqVGWtlXU')} alt={t("A man greeting his camel in Liwa")}/></div>
       <div><small>{t("Abu Dhabi ")}</small>
-        <h2>{t("Made close")}<br/><em>{t("to home.")}</em></h2>
-        <p>{t("From the scent of oud to the first sip of gahwa, find the tastes, crafts and rituals that make a house feel like home.")}</p>
+        <h2>{t("From Liwa")}<br/><em>{t("to Al Sila.")}</em></h2>
+        <p>{t("Start with dates from Liwa or honey from Al Sila. Save a favourite in your Passport to find the producer again when you get home.")}</p>
         <Link to="/explore">{t("Browse local products ")}<ArrowRight size={18}/></Link>
       </div>
     </div></section>

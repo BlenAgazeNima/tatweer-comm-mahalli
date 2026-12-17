@@ -1,4 +1,13 @@
-# Mahalli
+# Mahalli | Rooted in Al Dhafra
+
+[Explore the live website](https://tatweer-comm-mahalli.vercel.app/home) · [Search by memory](https://tatweer-comm-mahalli.vercel.app/explore)
+
+Mahalli helps visitors find local producers again after festivals in Al Dhafra. Try searching for “crunchy chocolate dates from Liwa”, open a product and follow its purchase link. A customer account lets visitors save finds to their Passport or request a missing product through Wishes.
+
+**About the demonstration**  
+Liwa Dates, Al Dhafra Honey and Halawah are publicly sourced listings. Their inclusion does not imply a partnership. Team MarBle operates Liwa Date House (Demo) and Al Dhafra Crafts (Demo) as fictional shops to demonstrate the producer dashboard and Wishes. These shops use the registered producer workflow so judges can see how requests reach an approved seller.
+
+## Technology
 
 Mahalli is an Emirati product discovery and cultural heritage application. The React frontend uses Supabase Auth for email accounts and FastAPI for application data. FastAPI reads and writes the existing Supabase database and Storage. Gemini ranks candidates drawn from the published catalogue.
 

@@ -23,7 +23,7 @@ export function ApplicationForm() {
       <p>{t('You can open it on another device. Check your spam folder if it is missing.')}</p>
       {!auth.user && <button type="button" onClick={()=>setSent('')}>{t('Use a different email')}</button>}
     </div> : <>
-      <p>{t('We will email you a link. Verify your address before entering your business details.')}</p>
+      <p>{t('Help visitors find your shop after Al Dhafra’s festivals. Verify your email to start your business profile.')}</p>
       <Form className="mah-panel business-form" label="Send verification link" action={async fields=>{
         const email = fields.get('email').trim()
         await auth.verifyProducerEmail(email)
@@ -77,7 +77,7 @@ export function Producer() {
     {storeError && <p role="alert">{t("Application saved. Please add your store links again.")}</p>}
     <section className="business-intro"><div>
       <small>{[data.business.city,data.business.emirate].filter(Boolean).join(' · ') || 'Business profile'}</small>
-      <h2>{data.business.business_name}</h2><p>{t("Business approval")}</p><span className="badge">{t(data.business.status)}</span>
+      <h2>{localized(data.business,'business_name')}</h2><p>{t("Business approval")}</p><span className="badge">{t(data.business.status)}</span>
     </div>{canPublish(data.business) && <Link className="mah-button" to="/producer/stories#publish">{t("Share a heritage story ↗")}</Link>}</section>
     {data.business.status === 'approved' && data.business.listing_type !== 'demo'
       ? <ApprovedWorkspace overview={data} onChange={overview.reload} />
