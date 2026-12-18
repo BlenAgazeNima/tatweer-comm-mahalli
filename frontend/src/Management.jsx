@@ -2,6 +2,7 @@ import { LinkFields, readLinks, saveLinks, ImportCatalogue } from './StoreTools'
 import { useLanguage, t, localized } from './Locale'
 import { useEffect, useState } from 'react'
 import { MemoryReview } from './Memories'
+import { FestivalQR } from './FestivalQR'
 import { Link } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import { api, apiRequest } from './services/api'
@@ -143,7 +144,7 @@ function ApprovedWorkspace({ overview, onChange }) {
   useLanguage()
   const [tab, setTab] = useState('Overview')
   const [startNew,setStartNew] = useState(false)
-  return <><div className="mah-tabs" aria-label={t("Producer sections")}>{['Overview', 'Products', 'Purchase channels', 'Customer wishes', 'Demand'].map(item =>
+  return <><div className="mah-tabs" aria-label={t("Producer sections")}>{['Overview', 'Products', 'Festival QR code', 'Purchase channels', 'Customer wishes', 'Demand'].map(item =>
     <button key={item} type="button" aria-pressed={tab === item} onClick={() => {setStartNew(false); setTab(item); if(item==='Overview') onChange()}}>{t(item)}</button>
   )}</div>
     {tab === 'Overview' && <><div className="mah-tabs"><button className="mah-button" onClick={() => {setStartNew(true); setTab('Products')}}>{t("+ Add a product")}</button><button type="button" onClick={onChange}>{t("Refresh overview")}</button></div><dl className="mah-metrics">{Object.entries(overview.overview).map(([key, value]) => <div key={key}><dt>{t(key.replaceAll('_', ' '))}</dt><dd>{value}</dd></div>)}</dl>
@@ -153,6 +154,7 @@ function ApprovedWorkspace({ overview, onChange }) {
         <tbody>{overview.product_performance.map(item => <tr key={item.id}><th scope="row">{localized(item, 'name')}</th><td>{item.views}</td><td>{item.purchase_clicks}</td><td>{item.saves}</td></tr>)}</tbody>
       </table></div> : <p>{t("Once you add products, you’ll see which ones people save here.")}</p>}</>}
     {tab === 'Products' && <Products startNew={startNew} />}
+    {tab === 'Festival QR code' && <FestivalQR shop={overview.business}/>}
     {tab === 'Purchase channels' && <Channels />}
     {tab === 'Customer wishes' && <WishInbox />}
     {tab === 'Demand' && <Demand />}

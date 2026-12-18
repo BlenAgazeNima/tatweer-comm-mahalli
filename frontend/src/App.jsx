@@ -1,6 +1,7 @@
 import { useLanguage, t, localized, Language } from './Locale'
 import { ProductPhoto, sellerFor } from './ProductPhoto'
 import { Journey } from './Journey'
+import { dubaiDay } from './journal'
 import { ShortStories } from './ShortStories'
 import { ShareMemory } from './Memories'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
@@ -201,9 +202,15 @@ function ProductDetail({ item, source }) {
   useLanguage()
   const auth = useAuth()
   const seller = sellerFor(item)
+  const festival = source === 'festival'
+  const [record,setRecord] = useState(false)
+  const [saved,setSaved] = useState(false)
+  const [existing,setExisting] = useState(false)
+  const [created,setCreated] = useState(false)
+  const shop = '/producers/'+item.producer_id+'?source=festival'
 
   return <Page title={localized(item,'name')} intro={localized(item.producers,'business_name')}>
-    <Link className="return-link" to={source==='passport'?'/passport':'/explore'}><ArrowLeft size={17}/>{t(source==='passport'?'Back to Passport':'Back to catalogue')}</Link>
+    <Link className="return-link" to={festival?shop:source==='passport'?'/passport':'/explore'}><ArrowLeft size={17}/>{t(festival?'Back to the stall':source==='passport'?'Back to Passport':'Back to catalogue')}</Link>
     <div className="mah-detail">
       <ProductPhoto product={item} eager/>
       <div className="product-copy">
@@ -218,23 +225,49 @@ function ProductDetail({ item, source }) {
         {item.producers?.id && <Link className="maker-link" to={'/producers/' + item.producers.id}><Store size={20}/>{t("Meet ")}{localized(item.producers,'business_name')} <ArrowRight size={17}/></Link>}
         {item.product_variants?.filter(variant => variant.is_active !== false).map(variant => <p key={variant.id}>{variant.variant_name} · {money(variant.price, item.currency)}{variant.is_available === false && ' · Unavailable'}</p>)}
         {item.story_slug && <Link to={"/customer/stories/"+item.story_slug}>{t("Read the product story")}</Link>}
-        <h2>{t("Where to buy")}</h2>
+        {item.is_available!==false && <><h2>{t("Where to buy")}</h2>
         {seller && <a className="mah-button" href={seller.url} target="_blank" rel="noopener noreferrer">{t("View at ")}{seller.maker} ↗</a>}
         {!seller && !item.purchase_channels?.some(channel => safeUrl(channel.url)) && <p>{t("No purchase links are listed.")}</p>}
         <ul>{item.purchase_channels?.filter(channel => safeUrl(channel.url)).map(channel => <li key={channel.id}>
           <a href={safeUrl(channel.url)} target="_blank" rel="noopener noreferrer">{channel.label}</a>
-        </li>)}</ul>
-        {auth.role === 'customer' && <Form className="mah-form passport-save" label="Save for later in Passport" action={async () => {
-          await api.post('/api/passport', { product_id: item.id })
-          return <Link to="/passport">{t("Saved. Open my Passport")}</Link>
-        }}><small>{t("Producers see the total number of saves. Your personal notes stay private.")}</small></Form>}
-        {!auth.user && <Link to="/signin"><Bookmark size={16} />{t(" Sign in to save")}</Link>}
+        </li>)}</ul></>}
+        {auth.role === 'customer' && (saved ? <p role="status"><Link to="/passport">{t(existing?'Already saved. Edit this entry in Passport.':'Saved. Open my Passport')}</Link></p> :
+          <Form className="mah-form passport-save" label="Save for later in Passport" action={async fields => {
+            try {
+              if(!created) await api.post('/api/passport',{product_id:item.id})
+            } catch(error) {
+              if(error.message!=='Product is already in your passport.') throw error
+              setExisting(true)
+              setSaved(true)
+              return
+            }
+            if(record && festival) {
+              setCreated(true)
+              try {
+                await api.patch('/api/passport/'+item.id,{
+                  experience:'festival', discovered_on:dubaiDay(), festival_name:fields.get('festival_name').trim()
+                })
+              } catch {
+                throw new Error('Product saved. Retry to add the festival details or edit them in Passport.')
+              }
+            }
+            setSaved(true)
+          }}>
+          {festival && <>
+            <label className="mah-check"><input type="checkbox" checked={record} onChange={e=>setRecord(e.target.checked)}/>{t('I discovered this at a festival today.')}</label>
+            {record && <label>{t('Festival name')}<input name="festival_name" required pattern=".*\S.*" maxLength={160} defaultValue={t('Liwa Festival')}/></label>}
+            <small>{t('Optional. This records your own experience, not a verified visit.')}</small>
+          </>}
+          <small>{t("Producers see the total number of saves. Your personal notes stay private.")}</small></Form>)}
+        {!auth.user && <Link to={festival?'/signin?stallProduct='+item.id:'/signin'}><Bookmark size={16} />{t(" Sign in to save")}</Link>}
       </div></div>
   </Page>
 }
 
 function PublicProducer() {
   useLanguage()
+  const [params]=useSearchParams()
+  const festival=params.get('source')==='festival'
   const { id } = useParams()
   const resource = useResource('/api/producers/' + encodeURIComponent(id))
   return <Resource resource={resource}>{producer => <Page title={localized(producer,'business_name')} intro={producer.description}>
@@ -243,7 +276,8 @@ function PublicProducer() {
     <p className="maker-location"><MapPin size={18}/> {[producer.city, producer.emirate].filter(Boolean).join(' · ')}</p>
     <div className="mah-tabs">{producer.store_links?.filter(link=>safeUrl(link.url)).map(link=><a className="mah-button" key={link.id} href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a>)}</div>
     {safeUrl(producer.source_url) && <a href={safeUrl(producer.source_url)} target="_blank" rel="noopener noreferrer">{t("Producer website")}</a>}
-    <h2 className="section-title">{t("From this maker ")}<span>{producer.products.length}</span></h2><ProductGrid products={producer.products} />
+    {festival && <p className="mah-panel"><Bookmark size={18}/> {t('Open a product to save it in your Passport. You can browse without signing in.')}</p>}
+    <h2 className="section-title">{t("From this maker ")}<span>{producer.products.length}</span></h2><ProductGrid products={producer.products} source={festival?'festival':'browse'} />
   </Page>}</Resource>
 }
 
@@ -436,7 +470,9 @@ function Entrance({ welcome, admin = false }) {
       <Form label="Use another account" action={async ()=>{await auth.signOut(true); return ''}}/>
     </div></section>
   </main>
-  if (auth.user) return <Navigate replace to="/" />
+  const stallProduct=params.get('stallProduct')
+  const returnToStall = !admin && !producer && /^[a-f0-9-]{36}$/i.test(stallProduct || '') ? '/products/'+stallProduct+'?source=festival' : null
+  if (auth.user) return <Navigate replace to={auth.role==='customer' && returnToStall || '/'} />
   return <main className={'entrance '+(admin?'admin-login':welcome?'welcome':producer?'maker-login':'customer-login')}>
     <div className="landscape"><div className="entry-brand"><div className="brand">Mahalli <span lang="ar">محلي</span></div><Language/></div>
       {welcome ? <div className="place-credit">{t("Abu Dhabi ")}</div> :
@@ -487,7 +523,7 @@ function Entrance({ welcome, admin = false }) {
     {!register && <Link className="guest" to={'/forgot-password'+(admin?'?as=admin':producer?'?as=producer':'')}>{t("Forgot password?")}</Link>}
     {admin ? null : producer ? <Link className="guest" to="/apply">{t("Sign up as a producer ")}<ArrowRight size={17}/></Link> :
       <><button className="toggle" type="button" onClick={() => {setVisible(false); setRegister(!register)}}>{t(register ? 'Use an existing account' : 'Create an account')}</button>
-        <Link className="guest" to="/home">{t("Continue as a guest")}</Link></>}
+        <Link className="guest" to={returnToStall || '/home'}>{t("Continue as a guest")}</Link></>}
       </>}
     </div></section>
   </main>
@@ -576,7 +612,8 @@ function Layout() {
   if (storyRoute) {
     const canonical = base + (storyRoute[1] || '')
     if (pathname !== canonical) return <Navigate replace to={{pathname: canonical, search, hash}}/>
-  } else if (producer && !/^\/(producer|account)\/?$/i.test(pathname)) {
+  } else if (producer && !/^\/(producer|account)\/?$/i.test(pathname) &&
+      !(new URLSearchParams(search).get('source')==='festival' && /^\/(products|producers)\/[a-f0-9-]{36}$/i.test(pathname))) {
     return <Navigate replace to="/producer"/>
   }
   const links = [[home, home === '/home' ? 'Home' : 'Dashboard']]

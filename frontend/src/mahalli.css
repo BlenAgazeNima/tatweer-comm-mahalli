@@ -253,3 +253,8 @@ body { background:var(--paper); color:var(--ink) }
 .wish-form .wide {grid-column:1/-1;min-width:0}
 .wish-items article {overflow-wrap:anywhere}
 .wish-items summary {cursor:pointer;color:var(--wine);padding-block:.6rem}
+.stall-display {display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:2rem;align-items:center}
+.stall-display canvas {width:100%;height:auto;box-shadow:0 8px 28px #44122425}
+.stall-display a {display:block;overflow-wrap:anywhere;margin-top:.8rem}
+.stall-display button {white-space:normal}
+@media(max-width:760px){.stall-display {grid-template-columns:100%}.stall-display canvas {max-width:280px;margin:auto}}

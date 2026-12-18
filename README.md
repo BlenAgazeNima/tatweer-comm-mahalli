@@ -7,6 +7,17 @@ Mahalli helps visitors find local producers again after festivals in Al Dhafra. 
 **About the demonstration**  
 Liwa Dates, Al Dhafra Honey and Halawah are publicly sourced listings. Their inclusion does not imply a partnership. Team MarBle operates Liwa Date House (Demo) and Al Dhafra Crafts (Demo) as fictional shops to demonstrate the producer dashboard and Wishes. These shops use the registered producer workflow so judges can see how requests reach an approved seller.
 
+## Try the festival QR codes
+
+| Demonstration shop | Printable bilingual sign | QR only |
+| --- | --- | --- |
+| [Liwa Date House](https://tatweer-comm-mahalli.vercel.app/producers/c95f6ae0-04e7-4a13-941a-9c6c58697b26?source=festival) | [Stall card](festival/liwa-stall.png) | [PNG](festival/liwa-qr.png) |
+| [Al Dhafra Crafts](https://tatweer-comm-mahalli.vercel.app/producers/b5bd8b6a-cb63-4a90-8f86-e5e602268a56?source=festival) | [Stall card](festival/crafts-stall.png) | [PNG](festival/crafts-qr.png) |
+
+Scan a sign or open the shop link. Choose its demo product, sign in as a customer and save it to Passport. Leave the festival box empty for a regular save. Only confirm a festival discovery if it applies. The event name is editable, the date uses UAE time and experiences are self-reported. Scanning alone records no Passport entry. The sample products cannot be purchased.
+
+Approved producers can download their own sign under **Dashboard → Festival QR code**. Generate print copies on the public site so visitors can reach the encoded address. Print with Fit to page and keep the white border intact.
+
 ## Technology
 
 Mahalli is an Emirati product discovery and cultural heritage application. The React frontend uses Supabase Auth for email accounts and FastAPI for application data. FastAPI reads and writes the existing Supabase database and Storage. Gemini ranks candidates drawn from the published catalogue.
