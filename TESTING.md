@@ -1,28 +1,77 @@
-# Mahalli testing report
+# Mahalli | Testing and user feedback
 
-| Check | Result |
+[Judge’s guide](JUDGES_GUIDE.md) · [Live MVP](https://tatweer-comm-mahalli.vercel.app/home) · [Development setup](DEVELOPMENT.md)
+
+**18 December 2026 · Application revision [2f513f9](https://github.com/BlenAgazeNima/tatweer-comm-mahalli/commit/2f513f9)**
+
+## What people told us
+
+Team MarBle asked two prospective customers about finding products, buying, navigation and returning after a festival. These are paraphrased responses from the initial sessions. An unanswered question is marked explicitly.
+
+| Question | Participant 1 | Participant 2 |
+| --- | --- | --- |
+| Could you find a product without knowing its name? | Yes, by describing it. | No response recorded. |
+| Did Passport make sense? | Initially unclear. Once understood, it was useful for saving items. | Its purpose was unclear. Suggested icons or a short explanation. |
+| Could you find where to buy? | Yes. | Yes. |
+| Would you return after a festival? | Yes, to search with a description after forgetting the name. | Yes, including for something unavailable at the event. |
+| What was confusing? | Passport and Wishes on the first visit. | Where to go after the homepage. |
+| What would you improve? | Liked the design and experience. No other suggestions. | Explain unfamiliar terms and guide first-time visitors. |
+| Have you struggled to rediscover a local product? | No response recorded. | Yes. Similar products made the correct one hard to identify. |
+
+### How the design changed
+
+| Observation | Product decision | Where to check |
+| --- | --- | --- |
+| A visitor was unsure where to go next. | Added icons, short descriptions and links for Explore, Passport and Wishes. | [Homepage](https://tatweer-comm-mahalli.vercel.app/home), below the introduction |
+| Both initially struggled with Passport. | Changed the action to **Save for later in Passport** and explained the private journal. | [Product page](https://tatweer-comm-mahalli.vercel.app/products/3434aea2-aecb-4f38-a9da-7aa3fceb9d1c) as a customer, or [sample Passport](docs/passport.png) |
+| A participant valued searching from memory. | Made description search the initial mode with automatic matching and a processing notice. | [Explore](https://tatweer-comm-mahalli.vercel.app/explore) |
+| A participant wanted to find unavailable items. | Explained Wishes as requests and added a named recipient and producer suggestions. | [Wishes](https://tatweer-comm-mahalli.vercel.app/wishes) as a customer |
+
+The interviews establish early interest. The revised experience has not been retested with these participants. No independent producer interview, completed sale or repeat-visit rate is claimed.
+
+## Automated checks
+
+| Scope | Result | Coverage |
+| --- | --- | --- |
+| [FastAPI tests](backend/tests/test_smoke.py) | 15 passed | Role checks, simulated producer approval and publishing, search ranking and fallback, budget and link validation, moderation, Passport updates, directed wishes and account deletion |
+| [Frontend tests](frontend/tests) | 9 passed | CSV import, timeline sorting, date fallback, stamps, filters, bilingual Passport rendering, producer screens and decoding each shop’s QR and full sign |
+| Production build | Passed | Vite built the application. The main JavaScript bundle exceeded Vite’s 500 kB warning threshold. |
+
+The backend suite substitutes external services. Its simulated offline Gemini errors exercise keyword fallback. The QR tests decode rendered images at 510 pixels wide and check the destination. Physical print and camera performance remain unverified.
+
+### Reproduce locally
+
+After [environment setup](DEVELOPMENT.md), run from the repository root in PowerShell. The recorded run used Python 3.15.2 and Node.js 26.13.1. Serial frontend tests avoid a Windows Vite cache collision seen during parallel runs.
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+Set-Location ../frontend
+node --test --test-concurrency=1 tests/*.test.js
+$env:VITE_API_URL='/'
+npm.cmd run build
+```
+
+## Live checks on 18 December
+
+| Check | Observed result |
 | --- | --- |
-| Frontend production compilation | Passed using the existing project's installed Vite and React dependencies |
-| Clean npm dependency install | Blocked by DNS resolution for the npm registry in this session |
-| Backend compatibility | FastAPI imported and generated OpenAPI with the existing Python virtual environment |
-| Offline integration tests | Six passed with FastAPI TestClient. Covered route registration, authentication, role rejection, AI candidate and budget validation, Gemini fallback, invalid input, and HTTPS purchase URL validation |
-| Live Supabase smoke reads | Passed outside the network sandbox. Health, categories and products returned HTTP 200 on December 13, 2026. |
-| Live Auth, row policies and admin RPCs | Pending on the existing Supabase project |
-| Live Gemini and Storage | Pending on the configured services |
-| Browser and device verification | Headless Chrome did not return a verifiable DOM at the three attempted viewport sizes. Visual and interactive verification remains pending. |
+| Guest access | Root, Home, Explore, customer stories and both festival storefront URLs returned HTTP 200. These are HTTP route checks. |
+| API and catalogue | Health returned 200. The product API returned 23 published records, including two non-purchasable demonstration items. |
+| Description search | “I remember crunchy chocolate dates from Liwa” returned Thins Liwa and Energy Bar with fallback disabled. Results can vary. |
+| QR destinations | The two shop APIs returned Liwa Date Gift Box (Demo) and Woven Palm Basket (Demo), both unavailable for purchase. |
+| Private endpoints | Signed-out requests for Passport, the producer overview, the Wishes inbox and admin applications each returned HTTP 401. |
+| Heritage | The community stories API returned zero published submissions. The three editorial short stories are [fictional examples](frontend/src/ShortStories.jsx). |
 
-Re-run the frontend build with `npm run build` from `frontend`. Run backend smoke tests with `.\.venv\Scripts\python.exe -m unittest discover -s tests -v` from `backend`. The offline fixtures remain in the test process and do not seed Supabase.
+**Authenticated integration check.** A temporary customer used local FastAPI against Supabase to save an item from each demo shop. A journal update recorded a festival name and discovery date for one. The other remained a normal save. Reading the entries confirmed the distinction. Duplicate saves returned 409. Test entries and the temporary account were removed.
 
-## Live acceptance checklist
+**Interface checks.** Local Chrome rendered the [Passport](docs/passport.png), [producer dashboard](docs/producer.png) and [admin review queue](docs/admin.png) with sample records. None showed horizontal page overflow at 390, 768 or 1320 CSS pixels in English. The producer screenshot uses the public shop URL. These captures illustrate the interfaces without exposing personal information.
 
-Run these checks on an existing staging copy with the original schema.
+## Further validation
 
-1. Anonymous users can access Explore and Heritage. Known verified records appear. Draft, archived, suspended and demo records never appear in catalogue, detail or story-related results. Invalid IDs and missing stories show errors.
-2. Filter the catalogue by category, emirate and price, including available variants. Search with a known product description, a missing product, an Arabic AED budget, and Gemini disabled. Confirm that the result links resolve to live products.
-3. Register and confirm a customer account. Save a product, set a private note, create a Wish, change its status and delete it. Try the same record IDs from another customer account and verify access is prohibited.
-4. Submit a producer application. Review it once as an administrator and check that repeated reviews cannot change the decision. Verify that a rejected applicant can see the review notes and cannot publish.
-5. As an approved producer, create and edit a draft. Upload a JPEG, PNG or WebP. Reject a mislabeled or oversized file. Add an HTTPS purchase channel, publish and exercise the public detail page. Archive the listing and verify that it disappears. Test product and channel ownership with two approved producers.
-6. Verify that dashboard counts reflect events and that demand groups below the threshold are hidden. Verify that public clients cannot run the admin RPCs or edit their own roles.
-7. Check layouts, keyboard navigation, inline validation and focus at 390, 768 and 1440 CSS pixels. Simulate a failed API request and verify retry handling.
+- Recheck the public sign-in page in a fresh Chrome session before credential-based demonstrations. A warning was previously reported. Its resolution has not been independently verified. If a warning appears, stop and use the guest guide.
+- Scan a printed sign on physical phones. Check keyboard navigation, Arabic layout and email confirmation on more devices.
+- Run a live wish and response with an opted-in producer and an available listing. The current demo products are intentionally unavailable.
+- Repeat the first-time navigation tasks with customers and interview local producers. A future pilot could track consented return visits, producer response rates and seller-confirmed repeat purchases.
 
 
