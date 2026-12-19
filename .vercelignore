@@ -6,3 +6,4 @@ backend/private/**
 frontend/design-originals/**
 **/dist/**
 backend/test*.py
+demo/

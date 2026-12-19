@@ -4,6 +4,10 @@
 
 A visitor remembers the crunch of a chocolate date from Liwa. The wrapper is gone, and so is the name of the stall. Can they find the seller again?
 
+[**Watch the 90-second demo**](https://raw.githubusercontent.com/BlenAgazeNima/tatweer-comm-mahalli/main/demo/Mahalli.mp4) · English captions · [Download subtitles](demo/Mahalli.srt)
+
+Follow a visitor from a search to a Digital Passport save on the live site. The producer and administrator walkthroughs use labelled sample data.
+
 | Judging criterion | Evidence |
 | --- | --- |
 | Working MVP · 30 | [Try the live search](https://tatweer-comm-mahalli.vercel.app/explore), scan the signs below and inspect [test results](TESTING.md#automated-checks). |
