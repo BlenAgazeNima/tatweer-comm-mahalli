@@ -6,7 +6,7 @@
 
 After Liwa Festival, a visitor may remember the taste of a chocolate date long after forgetting the stall’s name. For a local grower or family business, that can mean a missed repeat sale. Mahalli helps visitors find the maker again through a festival QR code, a saved product or a description from memory.
 
-[**Watch the 90-second demo**](https://raw.githubusercontent.com/BlenAgazeNima/tatweer-comm-mahalli/main/demo/Mahalli.mp4) · English captions · [Download subtitles](demo/Mahalli.srt)
+[**Watch the 90-second demo on Canva**](https://www.canva.com/design/DAHeKAA5F4M/ott_eI9EPhgMxxO-T3BPGQ/view) · English captions · [Download MP4](https://raw.githubusercontent.com/BlenAgazeNima/tatweer-comm-mahalli/main/demo/Mahalli.mp4) · [Subtitles](demo/Mahalli.srt)
 
 Follow a visitor from a search to a Digital Passport save on the live site. The producer and administrator walkthroughs use labelled sample data.
 
