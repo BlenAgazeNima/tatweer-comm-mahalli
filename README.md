@@ -29,9 +29,15 @@ Team MarBle operates these two fictional shops. Both sample items are unavailabl
 - **Farmers, artisans and family businesses** can publish a catalogue, generate a bilingual stall sign and respond to demand after festival season.
 - **Community reviewers** can assess business applications, customer memories and optional product stories. The [judge’s guide](JUDGES_GUIDE.md) shows the protected screens without requiring administrator access.
 
+## Changes since Milestone 3
+
+- **17 December** · [Prioritized Al Dhafra](https://github.com/BlenAgazeNima/tatweer-comm-mahalli/commit/94ea9e0) in browsing and bilingual copy. Labelled the two team-run stores and clarified the source of independent listings.
+- **18 December** · [Added bilingual festival signs](https://github.com/BlenAgazeNima/tatweer-comm-mahalli/commit/2f513f9) that open a producer’s shop without registration. Signed-in customers can save an item and optionally record a festival discovery.
+- Added a [judge’s walkthrough](JUDGES_GUIDE.md), [follow-up results](TESTING.md#follow-up-with-the-same-two-testers), [comparison with existing tools](NOVELTY.md) and [costed pilot plan](IMPACT.md).
+
 ## Evidence and limits
 
-Two prospective customers tested the early experience. Both found the purchase options and expressed interest in returning after a festival. Their initial confusion about Passport prompted clearer labels and a homepage guide. We have yet to measure repeat purchases or validate the workflow with independent producers.
+Two prospective customers found the purchase options but initially struggled to understand Passport. We added a homepage guide and changed the saving action to **Save for later in Passport**. In a follow-up, both said navigation was easier, the difference between Passport and Wishes was clear, and the QR code made reconnecting with producers easier. Independent producer adoption and repeat purchases remain unmeasured.
 
 On 18 December 2026, **15 backend tests and 9 frontend checks passed**. The [testing report](TESTING.md) separates automated checks, live observations and participant feedback.
 

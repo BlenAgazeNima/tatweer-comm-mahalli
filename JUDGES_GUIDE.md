@@ -4,6 +4,14 @@
 
 A visitor remembers the crunch of a chocolate date from Liwa. The wrapper is gone, and so is the name of the stall. Can they find the seller again?
 
+| Judging criterion | Evidence |
+| --- | --- |
+| Working MVP · 30 | [Try the live search](https://tatweer-comm-mahalli.vercel.app/explore), scan the signs below and inspect [test results](TESTING.md#automated-checks). |
+| Problem and fit · 20 | [Visitors, producers and the Al Dhafra use case](README.md#who-benefits) |
+| Evidence from real users · 20 | [Initial interviews](TESTING.md#what-people-told-us), [design changes](TESTING.md#how-the-design-changed) and [follow-up](TESTING.md#follow-up-with-the-same-two-testers) |
+| Novelty · 15 | [Comparison with QR commerce, destination passes and Emirati craft retail](NOVELTY.md) |
+| Feasibility and impact · 15 | [Pilot responsibilities, budget and measures](IMPACT.md) |
+
 ## Try it in two minutes
 
 **No sign-in, app installation or payment is required for this walkthrough.** [Open Explore](https://tatweer-comm-mahalli.vercel.app/explore) directly, or start at [Mahalli](https://tatweer-comm-mahalli.vercel.app/) and choose **Continue as a guest**.
@@ -51,7 +59,7 @@ The administrator can approve or reject a business application and record review
 
 ## What we learned
 
-Two prospective customers tested Mahalli. Both found the purchase links and said they would consider using it after a festival. Both initially needed more clarity about Passport. We added a homepage guide and changed the product action to **Save for later in Passport**. [Read the feedback and test results](TESTING.md).
+Both testers found the purchase links but initially needed more clarity about Passport. We added a homepage guide and changed the product action to **Save for later in Passport**. When asked again, both said navigation was easier, Passport and Wishes were distinct, and festival QR codes helped them reconnect with producers. [Read the exact follow-up questions](TESTING.md#follow-up-with-the-same-two-testers).
 
 A regional pilot would measure how many visitors return after 30 days, how often producers respond to wishes and how many repeat sales participating businesses can confirm. The current evidence demonstrates working features and early customer interest. Sales impact and producer adoption remain unmeasured.
 

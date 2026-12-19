@@ -27,7 +27,19 @@ Team MarBle asked two prospective customers about finding products, buying, navi
 | A participant valued searching from memory. | Made description search the initial mode with automatic matching and a processing notice. | [Explore](https://tatweer-comm-mahalli.vercel.app/explore) |
 | A participant wanted to find unavailable items. | Explained Wishes as requests and added a named recipient and producer suggestions. | [Wishes](https://tatweer-comm-mahalli.vercel.app/wishes) as a customer |
 
-The interviews establish early interest. The revised experience has not been retested with these participants. No independent producer interview, completed sale or repeat-visit rate is claimed.
+### Follow-up with the same two testers
+
+After the changes, Team MarBle asked the original participants three questions. Both answered yes to each question.
+
+| Follow-up question | Responses |
+| --- | --- |
+| Is the homepage easier to navigate now? | 2 yes |
+| Is the difference between Passport and Wishes clear? | 2 yes |
+| Does the festival QR code make it easier to reconnect with producers? | 2 yes |
+
+Initially, both participants were unsure what Passport meant. In the follow-up, both said they could distinguish saving a product from requesting one. The QR question asked about perceived usefulness. The team separately checked scanning below.
+
+These are self-reported responses from two returning testers who were already familiar with Mahalli. We did not time tasks, observe repeat sales or interview independent producers. The next test should include new visitors and local sellers, with open-ended tasks to check whether people can use the features unaided.
 
 ## Automated checks
 
@@ -37,7 +49,7 @@ The interviews establish early interest. The revised experience has not been ret
 | [Frontend tests](frontend/tests) | 9 passed | CSV import, timeline sorting, date fallback, stamps, filters, bilingual Passport rendering, producer screens and decoding each shop’s QR and full sign |
 | Production build | Passed | Vite built the application. The main JavaScript bundle exceeded Vite’s 500 kB warning threshold. |
 
-The backend suite substitutes external services. Its simulated offline Gemini errors exercise keyword fallback. The QR tests decode rendered images at 510 pixels wide and check the destination. Physical print and camera performance remain unverified.
+The backend suite substitutes external services. Its simulated offline Gemini errors exercise keyword fallback. The QR tests decode rendered images at 510 pixels wide and check the destination.
 
 ### Reproduce locally
 
@@ -67,10 +79,13 @@ npm.cmd run build
 
 **Interface checks.** Local Chrome rendered the [Passport](docs/passport.png), [producer dashboard](docs/producer.png) and [admin review queue](docs/admin.png) with sample records. None showed horizontal page overflow at 390, 768 or 1320 CSS pixels in English. The producer screenshot uses the public shop URL. These captures illustrate the interfaces without exposing personal information.
 
+## Manual checks by Team MarBle
+
+The team confirmed that scanning a festival QR code worked and that Chrome no longer displayed the previously reported warning during its latest check. These observations apply to the setup tested.
+
 ## Further validation
 
-- Recheck the public sign-in page in a fresh Chrome session before credential-based demonstrations. A warning was previously reported. Its resolution has not been independently verified. If a warning appears, stop and use the guest guide.
-- Scan a printed sign on physical phones. Check keyboard navigation, Arabic layout and email confirmation on more devices.
+- Check both printed signs under festival lighting and test keyboard navigation, Arabic layout and email confirmation on more devices.
 - Run a live wish and response with an opted-in producer and an available listing. The current demo products are intentionally unavailable.
 - Repeat the first-time navigation tasks with customers and interview local producers. A future pilot could track consented return visits, producer response rates and seller-confirmed repeat purchases.
 
