@@ -39,7 +39,7 @@ After the changes, Team MarBle asked the original participants three questions. 
 
 Initially, both participants were unsure what Passport meant. In the follow-up, both said they could distinguish saving a product from requesting one. The QR question asked about perceived usefulness. The team separately checked scanning below.
 
-These are self-reported responses from two returning testers who were already familiar with Mahalli. We did not time tasks, observe repeat sales or interview independent producers. The next test should include new visitors and local sellers, with open-ended tasks to check whether people can use the features unaided.
+These are self-reported responses from two returning testers who were already familiar with Mahalli. We did not time tasks, observe repeat sales or interview independent producers.
 
 ## Automated checks
 
@@ -83,10 +83,10 @@ npm.cmd run build
 
 The team confirmed that scanning a festival QR code worked and that Chrome no longer displayed the previously reported warning during its latest check. These observations apply to the setup tested.
 
-## Further validation
+## What the tests establish
 
-- Check both printed signs under festival lighting and test keyboard navigation, Arabic layout and email confirmation on more devices.
-- Run a live wish and response with an opted-in producer and an available listing. The current demo products are intentionally unavailable.
-- Repeat the first-time navigation tasks with customers and interview local producers. A future pilot could track consented return visits, producer response rates and seller-confirmed repeat purchases.
+- **Festival use.** The team confirmed a successful scan. Testing did not cover both printed signs under festival lighting or establish consistent keyboard navigation, Arabic layout and email confirmation across devices.
+- **Producer responses.** Automated tests covered suggestions using simulated stock. Both demo products are unavailable for purchase, so the team has yet to validate a live response from an independent producer with available stock.
+- **Longer-term impact.** The [proposed pilot](IMPACT.md) would measure whether visitors can find a shop again without help, how often sellers respond to wishes and how many post-event orders sellers can confirm.
 
 

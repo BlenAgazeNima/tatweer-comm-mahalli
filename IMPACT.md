@@ -27,7 +27,7 @@ The model assumes one deployment, one database project, one paid hosting seat an
 | --- | --- | ---: |
 | [Vercel Pro](https://vercel.com/pricing) | USD 20 × 3.67 | 73.40 |
 | [Supabase Pro](https://supabase.com/pricing) | Starting at USD 25 × 3.67 | 91.75 |
-| Search and transactional email | Combined usage allowance. Check actual usage against [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) and [Brevo plans](https://www.brevo.com/pricing/) before launch. | 100.00 |
+| AI-powered search and transactional email | Estimated monthly allowance for the pilot. Actual costs depend on usage, [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) and [Brevo plans](https://www.brevo.com/pricing/). | 100.00 |
 | Stall signs | 10 locally printed copies at an assumed AED 10 each | 100.00 |
 | **First-month cash estimate** | **Platform and printing** | **365.15** |
 | Staff time | 20 hours at an illustrative AED 50 per hour | 1,000.00 |
@@ -42,8 +42,10 @@ These targets are proposed evaluation criteria. The current app has view and cli
 | Question | Proposed measure at 30 days | Evidence source |
 | --- | --- | --- |
 | Can businesses get online? | At least 8 of 10 invited businesses publish three products and verify a working seller link. | Onboarding checklist and public listings |
-| Can visitors find a maker again? | At least 10 of 20 adult volunteers find the same shop unaided in a return task. | Anonymous, voluntary follow-up task using a printed invitation. Report actual participation and missing responses. |
-| Are wishes useful? | For at least 10 eligible wishes, half receive a suggestion by the review date. Report both counts and flag a smaller sample as inconclusive. | Consenting producers report aggregate counts. Exclude withdrawn requests and demo accounts. |
-| Does the region retain economic value? | Ask whether at least three participating businesses can each confirm one post-event order attributed to the pilot. | Seller-reported totals with customer attribution where available. Exclude uncertain orders and never request receipts containing customer identities. |
+| Can visitors find a maker again? | At least 10 of 20 adult volunteers find the same shop without help. | A printed invitation offers an anonymous follow-up task. Results would show how many people participated, succeeded and did not respond. |
+| Are wishes useful? | At least half of eligible wishes receive a product suggestion. Fewer than 10 eligible wishes would be inconclusive. | Participating producers would report totals for eligible wishes and suggestions, excluding withdrawn requests and demo accounts. |
+| Does the region retain economic value? | At least three participating businesses each confirm one post-event order attributable to the pilot. | Sellers would report only orders customers attributed to Mahalli. The team would collect aggregate counts without receipts or customer identities. |
 
-Use anonymous feedback from adults, explain the evaluation purpose and collect no contact information in the survey. Keep research separate from optional customer sign-in. Review seller workload and costs alongside results. If visitors can rediscover shops but orders remain uncommon, check stock and purchase-link quality with producers before expanding.
+The voluntary survey would explain its purpose to adult participants, collect no contact information and remain separate from customer sign-in.
+
+Team MarBle would weigh these results against costs and seller workload. If visitors found shops again but rarely ordered, the team would investigate stock availability and purchase links with producers before expanding.

@@ -126,4 +126,4 @@ The offline workflow test uses simulated database rows and RPCs. Use the steps a
 - For new Supabase projects apply backend/community_memories.sql after creating cultural_stories. The backend service role handles private submissions and atomic review.
 
 - For same-origin Vercel deployment use VITE_API_URL=/ and keep API rewrites ahead of the SPA fallback.
-- Allow the exact production /reset-password URL in Supabase Auth. Configure custom SMTP under Authentication > Emails with a verified Brevo sender, the Mahalli display name, port 587 and a dedicated SMTP key. Keep it out of Git. Check provider quotas and inactivity expiry before events. Confirmation and recovery templates live in backend/supabase/templates.
+- Supabase Auth requires the exact production `/reset-password` URL on its redirect allowlist. The custom SMTP configuration under Authentication > Emails uses a verified Brevo sender, the Mahalli display name, port 587 and a dedicated SMTP key stored outside Git. Provider quotas and account inactivity policies can affect email delivery. Confirmation and recovery templates live in `backend/supabase/templates`.
